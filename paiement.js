@@ -7,7 +7,7 @@
 // Les vraies clés ont été retirées. Remplacez les valeurs ci-dessous avant de redéployer.
 
 // ⚠️ REMPLACE ICI PAR TA VRAIE CLÉ AVANT DE REDÉPLOYER — clé PUBLIQUE FedaPay LIVE (commence par pk_live_)
-var FEDAPAY_PUBLIC_KEY  = 'CLE_PUBLIQUE_FEDAPAY_LIVE_A_REMPLACER';
+var FEDAPAY_PUBLIC_KEY  = 'pk_live_CbugeP6iq5KXOaGORxXVh02d';
 var FEDAPAY_ENV         = 'live'; // 'live' en production, 'sandbox' pour les tests
 
 // MODE TEST (sandbox) — pour tester, commentez les 2 lignes ci-dessus et décommentez celles-ci :

@@ -11,12 +11,12 @@
 
 // ⚠️ REMPLACE ICI PAR TA VRAIE CLÉ AVANT DE REDÉPLOYER — URL du projet Supabase
 //    (Supabase > Project Settings > API > Project URL)
-var SUPABASE_URL = 'https://VOTRE_PROJET_A_REMPLACER.supabase.co';
+var SUPABASE_URL = 'https://fjqtbbewujvauboznowv.supabase.co';
 
 // ⚠️ REMPLACE ICI PAR TA VRAIE CLÉ AVANT DE REDÉPLOYER — clé « anon public » Supabase
 //    (Supabase > Project Settings > API > Project API keys > anon public).
 //    Ne JAMAIS mettre ici la clé « service_role » (secrète).
-var SUPABASE_ANON_KEY = 'SUPABASE_ANON_KEY_A_REMPLACER';
+var SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZqcXRiYmV3dWp2YXVib3pub3d2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5ODMxODgsImV4cCI6MjExMTU1OTE4OH0.ZrEj_EeChyfBzKhNu6TAABmPPy92jrRKKBZ8CTUltVs';
 
 // Ancienne configuration Firebase : n'est plus utilisée par le site (remplacée par Supabase).
 // Les vraies valeurs ont été retirées. ⚠️ À remplir UNIQUEMENT si vous réactivez Firebase :
