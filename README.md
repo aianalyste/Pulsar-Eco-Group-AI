@@ -60,19 +60,18 @@ var PLANS = [
 
 ```javascript
 // MODE TEST (actuel — pour les tests)
-var FEDAPAY_PUBLIC_KEY = 'pk_sandbox_8xx1MmQ0UypP-74eMT1I7txl';
-var FEDAPAY_SECRET_KEY = 'sk_sandbox_p24QxLvaCrZ5JH2baULA0Fry';
+var FEDAPAY_PUBLIC_KEY = 'CLE_PUBLIQUE_FEDAPAY_SANDBOX_A_REMPLACER'; // ⚠️ REMPLACE ICI PAR TA VRAIE CLÉ (pk_sandbox_...)
+// ⚠️ La clé SECRÈTE ne va jamais dans le code du site (voir CONFIGURATION.md)
 var FEDAPAY_ENV        = 'sandbox';
 
 // MODE LIVE (décommentez et remplissez quand prêt)
-// var FEDAPAY_PUBLIC_KEY = 'pk_live_VOTRE_CLE_PUBLIQUE';
-// var FEDAPAY_SECRET_KEY = 'sk_live_VOTRE_CLE_SECRETE';
+// var FEDAPAY_PUBLIC_KEY = 'CLE_PUBLIQUE_FEDAPAY_LIVE_A_REMPLACER'; // ⚠️ REMPLACE ICI PAR TA VRAIE CLÉ (pk_live_...)
 // var FEDAPAY_ENV        = 'live';
 ```
 
 Pour passer en LIVE :
 1. Connectez-vous sur dashboard.fedapay.com
-2. Récupérez vos clés LIVE (pk_live_... et sk_live_...)
+2. Récupérez votre clé publique LIVE (pk_live_...) — la clé secrète reste hors du code
 3. Commentez les lignes sandbox
 4. Décommentez les lignes live et mettez vos vraies clés
 5. `git push` pour mettre à jour

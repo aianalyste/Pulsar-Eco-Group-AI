@@ -144,33 +144,38 @@ function construireSectionsRapport(r, contexte) {
 // ----------------------------------------------------------------
 //  RENDU ÉCRAN (HTML)
 // ----------------------------------------------------------------
+// Échappe le texte affiché (noms saisis par les utilisateurs) — les valeurs ne changent pas
+function escRapport(t) {
+  return String(t === undefined || t === null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
+}
+
 function rendreRapportHTML(sections, contexte) {
   var marque = contexte.marque || {};
   var nomAffiche = marque.nom || 'PULSAR ECO GROUP';
   var logoAffiche = marque.logoDataUrl || 'images/Pulsar Icon.jpeg';
 
   var html = '<div class="ia-container">' +
-    '<div class="ia-header"><img class="ia-logo-img" src="' + logoAffiche + '" alt="logo"><div>' +
-    '<h2>' + nomAffiche + ' — Rapport de Dimensionnement Solaire</h2>' +
-    '<span class="ia-subtitle">📍 ' + (contexte.ville ? contexte.ville.nom : '') + ' · Module ' + contexte.nomModule + '</span>' +
+    '<div class="ia-header"><img class="ia-logo-img" src="' + escRapport(logoAffiche) + '" alt="logo"><div>' +
+    '<h2>' + escRapport(nomAffiche) + ' — Rapport de Dimensionnement Solaire</h2>' +
+    '<span class="ia-subtitle">📍 ' + escRapport(contexte.ville ? contexte.ville.nom : '') + ' · Module ' + escRapport(contexte.nomModule) + (contexte.reference ? ' · Réf. ' + escRapport(contexte.reference) : '') + '</span>' +
     '</div></div>';
 
   sections.forEach(function (s) {
-    html += '<div class="ia-bloc"><h3>' + s.titre + '</h3><div class="ia-contenu">';
+    html += '<div class="ia-bloc"><h3>' + escRapport(s.titre) + '</h3><div class="ia-contenu">';
     if (s.type === 'tableau') {
-      html += '<table class="recap-table"><tr>' + s.entetes.map(function (e) { return '<th>' + e + '</th>'; }).join('') + '</tr>';
+      html += '<table class="recap-table"><tr>' + s.entetes.map(function (e) { return '<th>' + escRapport(e) + '</th>'; }).join('') + '</tr>';
       s.lignes.forEach(function (row) {
-        html += '<tr>' + row.map(function (c) { return '<td>' + c + '</td>'; }).join('') + '</tr>';
+        html += '<tr>' + row.map(function (c) { return '<td>' + escRapport(c) + '</td>'; }).join('') + '</tr>';
       });
       html += '</table>';
     } else if (s.type === 'kv') {
       html += '<table class="recap-table' + (s.compact ? ' compact-kv' : '') + '">';
-      s.lignes.forEach(function (row) { html += '<tr><td>' + row[0] + '</td><td><strong>' + row[1] + '</strong></td></tr>'; });
+      s.lignes.forEach(function (row) { html += '<tr><td>' + escRapport(row[0]) + '</td><td><strong>' + escRapport(row[1]) + '</strong></td></tr>'; });
       html += '</table>';
     } else if (s.type === 'texte') {
-      html += '<p>' + s.texte + '</p>';
+      html += '<p>' + escRapport(s.texte) + '</p>';
     }
-    if (s.note) html += '<p class="ia-note">' + s.note + '</p>';
+    if (s.note) html += '<p class="ia-note">' + escRapport(s.note) + '</p>';
     html += '</div></div>';
   });
 
@@ -187,7 +192,7 @@ function genererPDFDepuisSections(sections, contexte) {
   var doc = new jsPDF();
   var marque = contexte.marque || {};
   var nomAffiche = marque.nom || 'PULSAR ECO GROUP';
-  var qn = (contexte.prefixeRef || 'PEG') + '-' + Date.now();
+  var qn = contexte.reference || ((contexte.prefixeRef || 'PEG') + '-' + Date.now());   // référence unique du projet
   var y = 15;
 
   try {

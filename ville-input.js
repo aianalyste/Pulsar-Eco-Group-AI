@@ -7,6 +7,21 @@ function creerChampVille(containerId) {
   if (!c) return;
   c.innerHTML =
     '<div class="ville-bloc">' +
+      '<div class="irr-modes" role="radiogroup" aria-label="Source de l\'irradiation">' +
+        '<label class="irr-mode"><input type="radio" name="irr-mode" value="pdf" checked onchange="changerModeIrradiation(\'pdf\')"> ' +
+          '<strong>Option 1 — Données PDF Afrique</strong><span>Valeurs fixes du PDF interne (par défaut)</span></label>' +
+        '<label class="irr-mode"><input type="radio" name="irr-mode" value="api" onchange="changerModeIrradiation(\'api\')"> ' +
+          '<strong>Option 2 — Météo mondiale en direct</strong><span>Irradiation maximale via l\'API NASA POWER (toutes villes du monde)</span></label>' +
+      '</div>' +
+      '<div id="irr-zone-api" style="display:none;">' +
+        '<div class="irr-api-champs">' +
+          '<input type="text" id="irr-api-ville" placeholder="Ville (ex. Paris, Nairobi, Lomé)">' +
+          '<input type="text" id="irr-api-pays" placeholder="Pays (ex. France, Kenya, Togo)">' +
+          '<button type="button" class="valider-btn" onclick="rechercherIrradiationMondiale()">🌍 Récupérer l\'irradiation</button>' +
+        '</div>' +
+        '<div id="irr-api-resultat"></div>' +
+      '</div>' +
+      '<div id="irr-zone-pdf">' +
       '<label class="ville-label">📍 Ville d\'installation <span style="color:red">*</span></label>' +
       '<div class="ville-input-wrap">' +
         '<input type="text" id="villeInput" placeholder="Ex: Lomé, Kara, Accra, Dakar, Paris..." ' +
@@ -16,6 +31,7 @@ function creerChampVille(containerId) {
       '<div id="ville-info" style="display:none;"></div>' +
       '<div id="ville-map"  style="display:none;margin-top:8px;border-radius:8px;overflow:hidden;border:1.5px solid #b0bec5;"></div>' +
       '<div id="ville-inconnue" style="display:none;"></div>' +
+      '</div>' +
     '</div>';
 
   // Styles
@@ -90,8 +106,9 @@ function choisirVille(nom) {
   if (inp) inp.value = nom;
   cacherSugg();
   afficherInfoVille(nom, VILLES_DATA[nom]);
-  window._villeSelectionnee = { nom: nom, data: VILLES_DATA[nom] };
+  window._villeSelectionnee = { nom: nom, data: VILLES_DATA[nom], mode: 'pdf' };
   mettreAJourHSP(VILLES_DATA[nom].hsp);
+  if (typeof surChangementVille === 'function') surChangementVille();
   if (typeof verifierFormulaire === 'function') verifierFormulaire();
 }
 
@@ -176,7 +193,8 @@ function rechercherVilleGoogleMaps(nomVille) {
       };
 
       // Enregistrer dans le système
-      window._villeSelectionnee = { nom: nomVille, data: villeData };
+      window._villeSelectionnee = { nom: nomVille, data: villeData, mode: 'pdf' };
+      if (typeof surChangementVille === 'function') surChangementVille();
       var inp = document.getElementById('villeInput');
       if (inp) inp.value = nomVille;
       mettreAJourHSP(hsp);
@@ -220,3 +238,75 @@ function getVilleSelectionnee() {
   }
   return null;
 }
+
+// ================================================================
+//  OPTION 2 — MÉTÉO MONDIALE EN DIRECT (irradiation-api.js)
+//  Les données du PDF (Option 1) ne sont ni modifiées ni supprimées.
+// ================================================================
+function changerModeIrradiation(mode) {
+  var api = mode === 'api';
+  var zApi = document.getElementById('irr-zone-api'), zPdf = document.getElementById('irr-zone-pdf');
+  if (zApi) zApi.style.display = api ? 'block' : 'none';
+  if (zPdf) zPdf.style.display = api ? 'none' : 'block';
+  document.querySelectorAll('input[name="irr-mode"]').forEach(function (r) { r.checked = (r.value === mode); });
+  var v = window._villeSelectionnee;
+  if (v && v.mode && v.mode !== mode) {           // changer de source annule la ville choisie avec l'autre source
+    window._villeSelectionnee = null;
+    var info = document.getElementById('ville-info'); if (info) info.style.display = 'none';
+    var map = document.getElementById('ville-map'); if (map) map.style.display = 'none';
+    var res = document.getElementById('irr-api-resultat'); if (res) res.innerHTML = '';
+    if (typeof surChangementVille === 'function') surChangementVille();
+  }
+}
+
+function rechercherIrradiationMondiale() {
+  var ville = (document.getElementById('irr-api-ville').value || '').trim();
+  var pays = (document.getElementById('irr-api-pays').value || '').trim();
+  var res = document.getElementById('irr-api-resultat');
+  if (!ville) { res.innerHTML = '<p class="w-alerte">Saisissez une ville.</p>'; return; }
+  res.innerHTML = '<p class="w-hint">⏳ Localisation de la ville puis interrogation de NASA POWER…</p>';
+  var connue = VILLES_DATA[ville];
+  var localiser = connue ? Promise.resolve({ lat: connue.lat, lon: connue.lon, pays: connue.pays })
+    : fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&addressdetails=1&q=' + encodeURIComponent(ville + (pays ? ', ' + pays : '')), { headers: { 'Accept-Language': 'fr' } })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (!d || !d.length) throw new Error('Ville introuvable. Vérifiez l\'orthographe et le pays.');
+          return { lat: parseFloat(d[0].lat), lon: parseFloat(d[0].lon), pays: (d[0].address && d[0].address.country) || pays };
+        });
+  localiser.then(function (loc) {
+    return recupererIrradiationMondiale(loc.lat, loc.lon).then(function (irr) {
+      var data = { hsp: irr.max, lat: loc.lat, lon: loc.lon, pays: loc.pays, region: loc.pays,
+        inclinaison: connue ? connue.inclinaison : Math.round(Math.abs(loc.lat)), azimut: loc.lat >= 0 ? 180 : 0,
+        note: ville + ' — irradiation maximale mensuelle NASA POWER (' + irr.moisMax + ')', source: irr.source, irradiation: irr };
+      window._villeSelectionnee = { nom: ville, data: data, mode: 'api' };
+      mettreAJourHSP(data.hsp);
+      res.innerHTML = '<div class="irr-ok">✅ <strong>' + echapperTexteVille(ville) + '</strong> (' + echapperTexteVille(loc.pays || '') + ') — irradiation retenue pour le calcul : <strong>' + irr.max + ' kWh/m²/jour</strong> (maximum mensuel)</div>' + htmlIrradiationMensuelle(irr);
+      afficherInfoVille(ville, data);
+      if (typeof surChangementVille === 'function') surChangementVille();
+    });
+  }).catch(function (e) {
+    res.innerHTML = '<p class="w-alerte">❌ ' + echapperTexteVille(e.message) + ' Vous pouvez utiliser l\'Option 1 (PDF Afrique).</p>';
+  });
+}
+
+function echapperTexteVille(t) {
+  return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
+}
+
+// Réaffiche la ville enregistrée dans un projet (après reconnexion ou retour en arrière)
+function restaurerVille(v) {
+  if (!v || !v.nom || !v.data) return;
+  window._villeSelectionnee = v;
+  changerModeIrradiation(v.mode === 'api' ? 'api' : 'pdf');
+  if (v.mode === 'api') {
+    document.getElementById('irr-api-ville').value = v.nom;
+    document.getElementById('irr-api-pays').value = v.data.pays || '';
+    var res = document.getElementById('irr-api-resultat');
+    if (res && v.data.irradiation) res.innerHTML = '<div class="irr-ok">✅ <strong>' + echapperTexteVille(v.nom) + '</strong> — irradiation retenue : <strong>' + v.data.hsp + ' kWh/m²/jour</strong></div>' + htmlIrradiationMensuelle(v.data.irradiation);
+  } else {
+    var inp = document.getElementById('villeInput'); if (inp) inp.value = v.nom;
+  }
+  afficherInfoVille(v.nom, v.data);
+  mettreAJourHSP(v.data.hsp);
+}
+

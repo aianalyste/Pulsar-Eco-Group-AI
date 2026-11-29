@@ -1,0 +1,13 @@
+{
+  "name": "pulsar-rag-indexation",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Indexation de la base documentaire de l'assistant IA Pulsar (à lancer sur votre ordinateur, pas sur le site).",
+  "scripts": { "indexer": "node indexer.mjs", "essai": "node indexer.mjs --essai" },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.45.0",
+    "mammoth": "^1.8.0",
+    "pdf-parse": "^1.1.1"
+  }
+}

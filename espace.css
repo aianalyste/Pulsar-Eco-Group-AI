@@ -1,0 +1,122 @@
+/* ================================================================
+   PULSAR ECO GROUP — ESPACE CONNECTÉ (tableau de bord, sauvegarde,
+   import Excel, irradiation, assistant IA). Identité vert / bleu.
+   Complète wizard.css sans le modifier.
+   ================================================================ */
+:root {
+  --peg-bleu: #1565c0; --peg-bleu-fonce: #0d2244; --peg-vert: #2e7d32; --peg-vert-fonce: #1b5e20;
+  --peg-fond: #f8faff; --peg-bord: #d0dcf5; --peg-gris: #546e7a;
+}
+
+/* ---------- Tableau de bord ---------- */
+.tdb { max-width: 1000px; margin: 0 auto; padding: 20px 16px 40px; }
+.tdb-entete { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.tdb-entete h2 { margin: 0; color: var(--peg-bleu-fonce); }
+.tdb-onglets { display: flex; gap: 8px; flex-wrap: wrap; margin: 16px 0 18px; border-bottom: 2px solid var(--peg-bord); padding-bottom: 10px; }
+.tdb-onglet { background: #e3e9f0; color: var(--peg-bleu-fonce); border: none; border-radius: 8px; padding: 9px 14px; font-weight: 600; cursor: pointer; font-size: .86rem; }
+.tdb-onglet:hover, .tdb-onglet:focus-visible { background: #d0dcf5; }
+.tdb-onglet.actif { background: var(--peg-bleu); color: #fff; }
+.tdb-section { margin-bottom: 18px; }
+.tdb-section h3 { color: var(--peg-bleu-fonce); margin: 6px 0 12px; }
+.tdb-cartes { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
+.tdb-carte { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 110px;
+  background: linear-gradient(135deg, #f8faff, #eef6ee); border: 1.5px solid var(--peg-bord); border-radius: 12px;
+  font-weight: 700; color: var(--peg-bleu-fonce); font-size: .95rem; cursor: pointer; transition: transform .15s, box-shadow .15s; }
+.tdb-carte span { font-size: 1.8rem; }
+.tdb-carte:hover, .tdb-carte:focus-visible { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(13, 34, 68, .12); border-color: var(--peg-vert); }
+.tdb-chiffres { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0; }
+.chiffre { flex: 1; min-width: 130px; background: #fff; border: 1px solid var(--peg-bord); border-left: 4px solid var(--peg-vert); border-radius: 8px; padding: 10px 14px; color: var(--peg-gris); font-size: .8rem; }
+.chiffre span { display: block; font-size: 1.4rem; font-weight: 800; color: var(--peg-bleu-fonce); }
+.tdb-filtres { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0 12px; align-items: center; }
+.tdb-filtres input[type="search"], .tdb-filtres select { padding: 9px 11px; border: 1.5px solid #b0bec5; border-radius: 7px; min-width: 200px; flex: 1; }
+.filtre-case { font-size: .82rem; color: var(--peg-gris); display: flex; align-items: center; gap: 6px; }
+.projet-infos { flex: 1; min-width: 220px; line-height: 1.6; }
+.projet-actions button { cursor: pointer; }
+.badge-ref { display: inline-block; background: var(--peg-bleu-fonce); color: #fff; border-radius: 5px; padding: 1px 7px; font-size: .72rem; font-weight: 700; letter-spacing: .3px; }
+.badge-statut { display: inline-block; border-radius: 5px; padding: 1px 7px; font-size: .72rem; font-weight: 700; background: #eceff1; color: #37474f; }
+.badge-statut.statut-en_cours { background: #e3f2fd; color: #0d47a1; }
+.badge-statut.statut-termine { background: #e8f5e9; color: var(--peg-vert-fonce); }
+.tdb-historique td { font-size: .82rem; }
+.tdb-actions-hist { white-space: nowrap; }
+.tdb-actions-hist button { margin-left: 4px; border: 1px solid #b0bec5; background: #fff; border-radius: 6px; padding: 4px 8px; cursor: pointer; font-size: .76rem; }
+.stats-grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+.barre-ligne { display: flex; align-items: center; gap: 8px; margin: 6px 0; font-size: .82rem; }
+.barre-lib { width: 170px; color: var(--peg-gris); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.barre { flex: 1; background: #eceff1; border-radius: 4px; height: 12px; overflow: hidden; }
+.barre span { display: block; height: 100%; background: linear-gradient(90deg, var(--peg-bleu), var(--peg-vert)); }
+.barre-val { width: 30px; text-align: right; font-weight: 700; color: var(--peg-bleu-fonce); }
+.bandeau-local { background: #fff8e1; border: 1px solid #ffb300; color: #6d4c00; border-radius: 8px; padding: 8px 12px; font-size: .8rem; }
+.lien-discret { background: none; border: none; color: var(--peg-bleu); text-decoration: underline; cursor: pointer; font-size: .82rem; padding: 0; }
+
+/* ---------- Barre du projet + sauvegarde ---------- */
+.projet-barre { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.statut-sauvegarde { margin-left: auto; font-size: .78rem; font-weight: 600; padding: 4px 10px; border-radius: 20px; background: #eceff1; color: #37474f; }
+.statut-ok, .statut-local { background: #e8f5e9; color: var(--peg-vert-fonce); }
+.statut-encours, .statut-attente { background: #e3f2fd; color: #0d47a1; }
+.statut-echec { background: #ffebee; color: #b71c1c; }
+.w-step.accessible { cursor: pointer; }
+.w-step.accessible:not(.active):hover { filter: brightness(1.08); }
+.w-step:focus-visible { outline: 3px solid #ffb300; outline-offset: 2px; }
+
+/* ---------- Étape 1 : import Excel, aperçu des heures ---------- */
+.import-barre { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 6px 0 10px; }
+.import-btn { background: var(--peg-vert); color: #fff; border-radius: 8px; padding: 9px 14px; font-weight: 700; cursor: pointer; font-size: .85rem; }
+.import-btn:hover { background: var(--peg-vert-fonce); }
+.apercu-heures { font-size: .74rem; min-width: 110px; }
+.table-defilante { overflow-x: auto; }
+.modal-large { max-width: 860px; width: 95%; max-height: 88vh; overflow-y: auto; }
+.import-table-wrap { max-height: 50vh; overflow: auto; margin: 8px 0; }
+.import-erreur td { background: #fff3f3; color: #b71c1c; }
+.import-remplacer { display: flex; gap: 8px; align-items: center; font-size: .84rem; margin: 8px 0; }
+
+/* ---------- Irradiation : 2 options ---------- */
+.irr-modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 10px; margin-bottom: 12px; }
+.irr-mode { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; background: var(--peg-fond); border: 1.5px solid var(--peg-bord); border-radius: 10px; padding: 10px 12px; cursor: pointer; font-size: .86rem; color: var(--peg-bleu-fonce); }
+.irr-mode input { grid-row: span 2; margin-top: 3px; }
+.irr-mode span { font-size: .76rem; color: var(--peg-gris); }
+.irr-mode:has(input:checked) { border-color: var(--peg-vert); background: #eef7ee; }
+.irr-api-champs { display: flex; flex-wrap: wrap; gap: 8px; }
+.irr-api-champs input { flex: 1; min-width: 160px; padding: 10px; border: 2px solid #b0bec5; border-radius: 8px; }
+.irr-api-champs .valider-btn { width: auto; padding: 10px 16px; margin: 0; }
+.irr-ok { background: #e8f5e9; border: 1px solid #43a047; border-radius: 8px; padding: 9px 12px; margin: 10px 0 6px; font-size: .86rem; color: var(--peg-vert-fonce); }
+.irr-mensuel { width: 100%; border-collapse: collapse; font-size: .74rem; margin: 6px 0; }
+.irr-mensuel th, .irr-mensuel td { border: 1px solid #cfd8dc; padding: 4px; text-align: center; }
+.irr-mensuel th { background: var(--peg-bleu-fonce); color: #fff; }
+.irr-mensuel td.irr-max { background: #e8f5e9; font-weight: 800; }
+
+/* ---------- Étape 2 / 4 ---------- */
+.note-cochage { margin: 4px 0 0; font-size: .76rem; }
+.bloc-parallele { background: #fff8e1; border-color: #ffb300; color: #5d4300; }
+.petit-btn { margin-left: 6px; border: 1px solid var(--peg-bleu); background: #fff; color: var(--peg-bleu); border-radius: 6px; padding: 2px 9px; cursor: pointer; font-size: .76rem; font-weight: 700; }
+.onduleurs-reseau { margin: 12px 0; font-size: .82rem; }
+.onduleurs-reseau summary { cursor: pointer; color: var(--peg-gris); font-weight: 600; }
+.ligne-inactive td { color: #90a4ae; }
+
+/* ---------- Assistant IA ---------- */
+.assistant-bouton { position: fixed; right: 18px; bottom: 18px; z-index: 900; background: linear-gradient(135deg, var(--peg-bleu), var(--peg-vert)); color: #fff;
+  border: none; border-radius: 28px; padding: 12px 18px; font-weight: 700; box-shadow: 0 6px 18px rgba(13, 34, 68, .3); cursor: pointer; }
+.assistant-panneau { position: fixed; right: 18px; bottom: 76px; z-index: 950; width: min(420px, calc(100vw - 24px)); height: min(600px, calc(100vh - 100px));
+  background: #fff; border: 1.5px solid var(--peg-bord); border-radius: 14px; box-shadow: 0 12px 32px rgba(13, 34, 68, .25); display: flex; flex-direction: column; }
+.assistant-panneau[hidden] { display: none; }
+.assistant-panneau header { display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: var(--peg-bleu-fonce); color: #fff; border-radius: 12px 12px 0 0; }
+.assistant-contexte { font-size: .72rem; opacity: .8; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.assistant-fermer { background: none; border: none; color: #fff; font-size: 1rem; cursor: pointer; }
+.assistant-messages { flex: 1; overflow-y: auto; padding: 10px; background: var(--peg-fond); }
+.assistant-msg { border-radius: 10px; padding: 9px 11px; margin: 6px 0; font-size: .85rem; line-height: 1.5; max-width: 92%; }
+.assistant-utilisateur { background: var(--peg-bleu); color: #fff; margin-left: auto; }
+.assistant-assistant { background: #fff; border: 1px solid var(--peg-bord); color: #1a2a1a; }
+.assistant-sources { margin-top: 8px; border-top: 1px dashed var(--peg-bord); padding-top: 6px; font-size: .74rem; color: var(--peg-gris); }
+.assistant-sources ol { margin: 4px 0 0 18px; padding: 0; }
+.assistant-ref { color: var(--peg-vert); font-weight: 700; }
+.assistant-suggestions { display: flex; gap: 6px; flex-wrap: wrap; padding: 6px 10px 0; }
+.assistant-suggestions button { border: 1px solid var(--peg-bord); background: #fff; border-radius: 14px; padding: 4px 10px; font-size: .72rem; cursor: pointer; color: var(--peg-bleu-fonce); }
+.assistant-formulaire { display: flex; gap: 6px; padding: 8px 10px; }
+.assistant-formulaire textarea { flex: 1; resize: none; border: 1.5px solid #b0bec5; border-radius: 8px; padding: 8px; font: inherit; font-size: .85rem; }
+.assistant-formulaire .valider-btn { width: auto; margin: 0; padding: 8px 14px; }
+.assistant-avertissement { margin: 0 10px 8px; font-size: .68rem; color: #90a4ae; }
+
+@media (max-width: 600px) {
+  .tdb-onglet { flex: 1 1 45%; }
+  .statut-sauvegarde { margin-left: 0; }
+  .barre-lib { width: 110px; }
+}

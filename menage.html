@@ -6,86 +6,141 @@
     <link rel="stylesheet" href="assets/css/all.min.css">
     <link rel="stylesheet" href="form.css">
     <link rel="stylesheet" href="wizard.css">
+    <link rel="stylesheet" href="espace.css">
     <link rel="shortcut icon" href="images/Pulsar Icon.jpeg" type="image/x-icon">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-functions-compat.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
     <script src="ville-data.js"></script>
+    <script src="irradiation-api.js"></script>
     <script src="ville-input.js"></script>
     <script src="paiement.js"></script>
     <script src="guide.js"></script>
     <script src="coeff-demarrage.js"></script>
     <script src="catalogues.js"></script>
     <script src="moteur.js"></script>
+    <script src="cochage.js"></script>
     <script src="scene3d.js"></script>
     <script src="rapport.js"></script>
     <script src="comptes.js"></script>
     <script src="lecture-fiche.js"></script>
+    <script src="import-excel.js"></script>
     <title>Ménage — Pulsar Eco Group AI</title>
 </head>
 <body>
 <header><img id="logo" src="images/Pulsar Icon.jpeg" alt="Pulsar Eco Group"></header>
 
 <!-- ============ AUTHENTIFICATION ============ -->
-<div id="ecran-auth">
+<div id="ecran-auth" style="display:none;">
   <div class="auth-box">
     <h2 style="text-align:center;color:#0d2244;">Ménage</h2>
     <p class="w-hint" style="text-align:center;">Connectez-vous ou créez un compte pour accéder à vos projets.</p>
-    <input type="email" id="auth-email" placeholder="Adresse email">
-    <input type="password" id="auth-mdp" placeholder="Mot de passe (6 caractères min.)">
+    <p id="bandeau-mode-local" class="bandeau-local" style="display:none;">Mode démonstration : les comptes et projets restent dans ce navigateur tant que Supabase n'est pas configuré.</p>
+    <input type="email" id="auth-email" placeholder="Adresse email" autocomplete="email">
+    <input type="password" id="auth-mdp" placeholder="Mot de passe (8 caractères min.)" autocomplete="current-password">
     <button class="auth-btn-primary" type="button" onclick="soumettreAuth('connexion')">Se connecter</button>
     <button class="auth-btn-secondary" type="button" onclick="soumettreAuth('inscription')">Créer un compte</button>
-    <div class="auth-message" id="auth-message"></div>
+    <p style="text-align:center;margin:8px 0 0;"><a href="#" onclick="motDePasseOublie();return false;" class="lien-discret">Mot de passe oublié ?</a></p>
+    <div class="auth-message" id="auth-message" role="alert"></div>
   </div>
 </div>
 
-<!-- ============ MES PROJETS ============ -->
-<div id="ecran-mesprojets" style="display:none; max-width:900px; margin:0 auto; padding:20px;">
-  <div class="mp-header">
-    <h2 style="color:#0d2244;">Mes Projets <span class="w-hint" id="mp-email"></span></h2>
+<!-- ============ TABLEAU DE BORD ============ -->
+<div id="ecran-dashboard" class="tdb" style="display:none;">
+  <div class="tdb-entete">
+    <div><h2>Tableau de bord</h2><span class="w-hint" id="tdb-email"></span></div>
     <button class="w-btn-back" type="button" onclick="deconnexion()">Déconnexion</button>
   </div>
-  <div id="liste-projets"></div>
-  <div class="nouveau-projet-box">
-    <div style="flex:1;min-width:180px;">
-      <label style="font-size:.8rem;font-weight:600;">Nom du projet</label>
-      <input type="text" id="nouveau-projet-nom" placeholder="Ex: Ferme Kossi">
+  <p id="bandeau-mode-local-tdb" class="bandeau-local" style="display:none;">Mode démonstration local : vos projets sont enregistrés dans ce navigateur. Renseignez les clés Supabase dans comptes.js pour les enregistrer sur le serveur.</p>
+  <nav class="tdb-onglets" aria-label="Menu du tableau de bord">
+    <button type="button" class="tdb-onglet" data-section="accueil" onclick="afficherTableauDeBord('accueil')">🏠 Accueil</button>
+    <button type="button" class="tdb-onglet" data-section="nouveau" onclick="afficherTableauDeBord('nouveau')">➕ Créer un nouveau projet</button>
+    <button type="button" class="tdb-onglet" data-section="projets" onclick="afficherTableauDeBord('projets')">📁 Mes projets</button>
+    <button type="button" class="tdb-onglet" data-section="historique" onclick="afficherTableauDeBord('historique')">🕘 Historique</button>
+    <button type="button" class="tdb-onglet" data-section="statistiques" onclick="afficherTableauDeBord('statistiques')">📊 Statistiques</button>
+  </nav>
+
+  <section id="tdb-accueil" class="tdb-section">
+    <div class="tdb-cartes">
+      <button type="button" class="tdb-carte" onclick="document.getElementById('nouveau-projet-nom').focus()"><span>➕</span>Créer un nouveau projet</button>
+      <button type="button" class="tdb-carte" onclick="afficherTableauDeBord('projets')"><span>📁</span>Mes projets</button>
+      <button type="button" class="tdb-carte" onclick="afficherTableauDeBord('historique')"><span>🕘</span>Historique</button>
+      <button type="button" class="tdb-carte" onclick="afficherTableauDeBord('statistiques')"><span>📊</span>Statistiques</button>
     </div>
-    <div>
-      <label style="font-size:.8rem;font-weight:600;">Type</label>
-      <select id="nouveau-projet-type">
-        <option>Ménage</option>
+    <div class="tdb-chiffres" id="tdb-chiffres"></div>
+  </section>
+
+  <section id="tdb-nouveau" class="tdb-section">
+    <h3>Créer un nouveau projet</h3>
+    <div class="nouveau-projet-box">
+      <div style="flex:1;min-width:180px;">
+        <label for="nouveau-projet-nom" style="font-size:.8rem;font-weight:600;">Nom du projet</label>
+        <input type="text" id="nouveau-projet-nom" placeholder="Ex: Maison Kossi" maxlength="120" onkeydown="if(event.key==='Enter')creerNouveauProjet()">
+      </div>
+      <div>
+        <label for="nouveau-projet-type" style="font-size:.8rem;font-weight:600;">Type</label>
+        <select id="nouveau-projet-type">
+          <option>Ménage</option>
+          <option>Entreprise & Institution</option>
+          <option>Agricole</option>
+        </select>
+      </div>
+      <button class="valider-btn" style="width:auto;padding:11px 20px;" type="button" onclick="creerNouveauProjet()">+ Créer et commencer</button>
+    </div>
+    <div id="tdb-recents"></div>
+  </section>
+
+  <section id="tdb-projets" class="tdb-section">
+    <h3>Mes projets</h3>
+    <div class="tdb-filtres">
+      <input type="search" id="recherche-projets" placeholder="Rechercher (nom, référence, ville…)" oninput="afficherListeProjets()">
+      <select id="filtre-statut" onchange="afficherListeProjets()" aria-label="Filtrer par statut">
+        <option value="">Tous les statuts</option><option value="brouillon">Brouillon</option><option value="en_cours">En cours</option><option value="termine">Terminé</option>
       </select>
     </div>
-    <button class="valider-btn" style="width:auto;padding:11px 20px;" type="button" onclick="creerNouveauProjet()">+ Nouveau projet</button>
-  </div>
+    <div id="liste-projets"></div>
+  </section>
+
+  <section id="tdb-historique" class="tdb-section"><h3>Historique</h3><div id="historique-contenu"></div></section>
+  <section id="tdb-statistiques" class="tdb-section"><h3>Statistiques</h3><div id="stats-contenu"></div></section>
 </div>
 
-<!-- ============ WIZARD ============ -->
+<!-- ============ ESPACE PROJET (6 étapes) ============ -->
 <div id="ecran-wizard" style="display:none;">
 <form onsubmit="event.preventDefault();">
-    <h1 id="titre-wizard">Ménage</h1>
+    <div class="projet-barre">
+      <button type="button" class="w-btn-back" onclick="quitterVersTableauDeBord('projets')">← Tableau de bord</button>
+      <span id="reference-projet" class="badge-ref"></span>
+      <span id="statut-sauvegarde" class="statut-sauvegarde" role="status" aria-live="polite"></span>
+    </div>
+    <h1 id="titre-wizard" data-type="Ménage">Ménage</h1>
 
     <div class="wizard-steps">
         <div class="w-step active" data-step="1">1. Ville &amp; Appareils</div>
-        <div class="w-step" data-step="2">2. Heures</div>
+        <div class="w-step" data-step="2">2. Heures d'utilisation</div>
         <div class="w-step" data-step="3">3. Panneaux</div>
-        <div class="w-step" data-step="4">4. Onduleur</div>
+        <div class="w-step" data-step="4">4. Onduleurs</div>
         <div class="w-step" data-step="5">5. Batteries</div>
         <div class="w-step" data-step="6">6. Validation</div>
     </div>
 
     <!-- ÉTAPE 1 -->
     <section class="w-panel" id="panel-1">
+        <h3>Ville et irradiation</h3>
         <div id="ville-container"></div>
         <h3>Renseignement des appareils</h3>
-        <p class="w-hint">Indiquez le nom, la puissance unitaire, la quantité et le temps d'utilisation quotidien de chaque appareil.</p>
+        <p class="w-hint">Indiquez le nom, la puissance unitaire, la quantité et le temps d'utilisation quotidien de chaque appareil. Les heures convenables sont proposées automatiquement (colonne « Heures proposées »), modifiables à l'étape 2.</p>
+        <div class="import-barre">
+          <label class="import-btn" for="fichier-excel">📥 Importer un fichier Excel</label>
+          <input type="file" id="fichier-excel" accept=".xlsx,.xls,.csv" onchange="importerFichierExcel(this)" hidden>
+          <button type="button" class="lien-discret" onclick="telechargerModeleExcel()">Télécharger le modèle Excel</button>
+        </div>
+        <div class="table-defilante">
         <table id="equipmentTable" class="w-table">
-            <tr><th>Nom de l'appareil</th><th>Puissance unitaire (W)</th><th>Nombre</th><th>Temps d'utilisation (h)</th><th>Action</th></tr>
+            <tr><th>Nom de l'appareil</th><th>Puissance unitaire (W)</th><th>Nombre</th><th>Temps d'utilisation (h)</th><th>Heures proposées</th><th>Action</th></tr>
         </table>
+        </div>
         <button class="add-btn" type="button" onclick="addRow()">+ Ajouter un équipement</button>
         <div class="w-nav"><span></span><button class="w-btn-next" type="button" onclick="allerEtape(2)">Étape suivante →</button></div>
     </section>
@@ -93,7 +148,7 @@
     <!-- ÉTAPE 2 -->
     <section class="w-panel" id="panel-2" style="display:none;">
         <h3>Heures d'utilisation</h3>
-        <p class="w-hint">Cochez les heures précises d'utilisation. Une fois le nombre d'heures déclaré atteint, les cases restantes se grisent — décochez pour recocher ailleurs.</p>
+        <p class="w-hint">Les heures convenables sont cochées automatiquement en respectant exactement le temps saisi. Vous pouvez cocher / décocher : une fois le nombre d'heures atteint, les autres cases se grisent — décochez pour recocher ailleurs.</p>
         <div class="w-inline-fields">
             <label>Heure de lever du soleil <input type="number" id="heure-lever" value="6" min="0" max="23"></label>
             <label>Heure de coucher du soleil <input type="number" id="heure-coucher" value="18" min="0" max="23"></label>
@@ -111,21 +166,28 @@
     <section class="w-panel" id="panel-3" style="display:none;">
         <h3>Choisissez vos panneaux solaires</h3>
         <button class="add-composant-btn" type="button" onclick="ouvrirAjoutPanneau()">+ Nouveau panneau (via photo fiche technique)</button>
-        <div class="w-inline-fields"><label>Tension max MPPT (V) <input type="number" id="vmax-mppt" value="150" min="12"></label></div>
+        <div class="w-inline-fields"><label>Tension max MPPT (V) <input type="number" id="vmax-mppt" value="150" min="12" oninput="sauvegardeDifferee()"></label></div>
         <div id="tableau-panneaux"></div>
         <button class="valider-btn" type="button" onclick="calculerNbPanneauxUI()">🔢 Calculer le nombre de panneaux nécessaire</button>
         <div id="resultat-panneaux"></div>
         <div class="w-nav">
             <button class="w-btn-back" type="button" onclick="allerEtape(2)">← Retour</button>
-            <button class="w-btn-next" id="btn-vers-4" type="button" onclick="allerEtape(4)" disabled>Étape suivante : Onduleur →</button>
+            <button class="w-btn-next" id="btn-vers-4" type="button" onclick="allerEtape(4)" disabled>Étape suivante : Onduleurs →</button>
         </div>
     </section>
 
-    <!-- ÉTAPE 4 : ONDULEUR -->
+    <!-- ÉTAPE 4 : ONDULEURS -->
     <section class="w-panel" id="panel-4" style="display:none;">
         <h3>Choisissez votre onduleur</h3>
-        <button class="add-composant-btn" type="button" onclick="ouvrirAjoutOnduleur()">+ Nouvel onduleur (via photo fiche technique)</button>
-        <div id="tableau-onduleurs"></div>
+        <button class="add-composant-btn" type="button" onclick="ouvrirAjoutOnduleur()">+ Nouvel onduleur (catalogue ou fiche technique)</button>
+        <div class="tdb-filtres">
+          <input type="search" id="filtre-onduleur" placeholder="Rechercher une marque ou un modèle" oninput="construireTableauOnduleurs()">
+          <select id="filtre-type-onduleur" onchange="construireTableauOnduleurs()" aria-label="Type d'onduleur">
+            <option value="">Tous les types</option><option value="hybride">Hybride</option><option value="off-grid">Hors réseau (off-grid)</option>
+          </select>
+          <label class="filtre-case"><input type="checkbox" id="filtre-adaptes" onchange="construireTableauOnduleurs()"> Seulement les modèles adaptés à mon besoin</label>
+        </div>
+        <div id="tableau-onduleurs" class="table-defilante"></div>
         <div id="resultat-compat"></div>
         <div class="w-nav">
             <button class="w-btn-back" type="button" onclick="allerEtape(3)">← Retour</button>
@@ -138,7 +200,7 @@
         <h3>Choisissez vos batteries</h3>
         <button class="add-composant-btn" type="button" onclick="ouvrirAjoutBatterie()">+ Nouvelle batterie (via photo fiche technique)</button>
         <div id="tableau-batteries"></div>
-        <div class="w-inline-fields"><label>Jours d'autonomie <input type="number" id="jours-autonomie" value="1" min="0.5" step="0.5"></label></div>
+        <div class="w-inline-fields"><label>Jours d'autonomie <input type="number" id="jours-autonomie" value="1" min="0.5" step="0.5" oninput="sauvegardeDifferee()"></label></div>
         <button class="valider-btn" type="button" onclick="calculerNbBatteriesUI()">🔋 Calculer le nombre de batteries</button>
         <div id="resultat-batteries"></div>
         <div class="w-nav">
@@ -151,9 +213,9 @@
     <section class="w-panel" id="panel-6" style="display:none;">
         <div class="marque-blanche-box">
             <h3 style="margin-top:0;">Personnalisation du rapport</h3>
-            <label>Nom de l'entreprise / du client</label>
-            <input type="text" id="nom-entreprise" placeholder="Ex: Solaire Plus Togo">
-            <label>Logo du client (optionnel)</label>
+            <label for="nom-entreprise">Nom de l'entreprise / du client</label>
+            <input type="text" id="nom-entreprise" placeholder="Ex: Solaire Plus Togo" oninput="sauvegardeDifferee()">
+            <label for="logo-client">Logo du client (optionnel)</label>
             <input type="file" id="logo-client" accept="image/*" onchange="onLogoChange(event)">
             <div id="logo-apercu"></div>
         </div>
@@ -165,7 +227,7 @@
 </form>
 </div>
 
-<!-- ============ MODALES "+NOUVEAU" (liste à gauche / fiche à droite déjà géré par l'écran d'origine, ici formulaire d'ajout) ============ -->
+<!-- ============ FENÊTRES « + NOUVEAU » ET IMPORT ============ -->
 <div class="modal-overlay" id="modal-ajout-panneau">
   <div class="modal-box">
     <h3>+ Nouveau panneau</h3>
@@ -185,17 +247,19 @@
 <div class="modal-overlay" id="modal-ajout-onduleur">
   <div class="modal-box">
     <h3>+ Nouvel onduleur</h3>
+    <label for="no-modele-connu">Sélection dans le catalogue (recommandé)</label>
+    <select id="no-modele-connu" onchange="choisirModeleConnu(this.value)"></select>
+    <p class="w-hint">Modèle absent du catalogue ? Photographiez sa fiche technique ou saisissez ses caractéristiques.</p>
     <input type="file" accept="image/*" capture="environment" class="photo-btn" onchange="photoOnduleur(this)" style="display:block;">
-    <p class="w-hint">📸 Prenez la fiche technique en photo pour un remplissage automatique, ou saisissez manuellement.</p>
     <label>Fabricant</label><input type="text" id="no-fabricant">
     <label>Modèle</label><input type="text" id="no-modele">
     <label>Puissance nominale (W)</label><input type="number" id="no-pnom">
     <label>Tension batterie min (V)</label><input type="number" id="no-vbatmin">
     <label>Tension batterie max (V)</label><input type="number" id="no-vbatmax">
-    <label>Voc max entrée PV (V)</label><input type="number" id="no-vocmax">
+    <label>Voc max entrée PV (V) — limite absolue</label><input type="number" id="no-vocmax">
     <label>MPPT min (V)</label><input type="number" id="no-mpptmin">
     <label>MPPT max (V)</label><input type="number" id="no-mpptmax">
-    <label>Courant max entrée PV (A)</label><input type="number" id="no-imppmax">
+    <label>Courant max entrée PV par MPPT (A)</label><input type="number" id="no-imppmax">
     <div class="w-nav"><button class="w-btn-back" type="button" onclick="fermerModal('modal-ajout-onduleur')">Annuler</button><button class="w-btn-next" type="button" onclick="validerAjoutOnduleur()">Ajouter</button></div>
   </div>
 </div>
@@ -216,6 +280,10 @@
   </div>
 </div>
 
+<div class="modal-overlay" id="modal-import-excel">
+  <div class="modal-box modal-large"><div id="import-apercu"></div></div>
+</div>
+
 <footer>
     <section><h3>Contactez-nous</h3>
         <div class="contact">
@@ -229,13 +297,7 @@
 
 <script src="catalogue-partage.js"></script>
 <script src="wizard.js"></script>
-<script>
-  surChangementAuth(function (user) {
-    if (user) { afficherEcranMesProjets(); } else { afficherEcranAuth(); }
-  });
-  if (!firebaseEstConfigure()) {
-    document.getElementById('auth-message').innerHTML = '⚠️ Comptes non configurés (voir GUIDE.md). <a href="#" onclick="ETAT.projetId=null;ETAT.projetNom=\'Test sans compte\';ouvrirWizard(\'Ménage\');return false;">Tester le parcours sans compte →</a>';
-  }
-</script>
+<script src="tableau-de-bord.js"></script>
+<script src="assistant-ia.js"></script>
 </body>
 </html>

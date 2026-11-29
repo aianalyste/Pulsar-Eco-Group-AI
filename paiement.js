@@ -4,21 +4,21 @@
 // ================================================================
 
 // ===== CLÉS API FEDAPAY =====
+// Les vraies clés ont été retirées. Remplacez les valeurs ci-dessous avant de redéployer.
 
-// MODE Pratique (LIVE) — utiliser pour les tests
-var FEDAPAY_PUBLIC_KEY  = 'pk_live_CbugeP6iq5KXOaGORxXVh02d';
-var FEDAPAY_SECRET_KEY  = 'sk_live_CalAl4Tew3ZPCMxc-qs64FPv';
-var FEDAPAY_ENV         = 'live'; // 'sandbox' ou 'live'
+// ⚠️ REMPLACE ICI PAR TA VRAIE CLÉ AVANT DE REDÉPLOYER — clé PUBLIQUE FedaPay LIVE (commence par pk_live_)
+var FEDAPAY_PUBLIC_KEY  = 'CLE_PUBLIQUE_FEDAPAY_LIVE_A_REMPLACER';
+var FEDAPAY_ENV         = 'live'; // 'live' en production, 'sandbox' pour les tests
 
-// MODE TEST (sandbox) — utiliser pour les tests
-// var FEDAPAY_PUBLIC_KEY  = 'pk_sandbox_8xx1MmQ0UypP-74eMT1I7txl';
-// var FEDAPAY_SECRET_KEY  = 'sk_sandbox_p24QxLvaCrZ5JH2baULA0Fry';
-// var FEDAPAY_ENV         = 'sandbox'; // 'sandbox' ou 'live'
+// MODE TEST (sandbox) — pour tester, commentez les 2 lignes ci-dessus et décommentez celles-ci :
+// ⚠️ REMPLACE ICI PAR TA VRAIE CLÉ AVANT DE REDÉPLOYER — clé PUBLIQUE FedaPay SANDBOX (commence par pk_sandbox_)
+// var FEDAPAY_PUBLIC_KEY  = 'CLE_PUBLIQUE_FEDAPAY_SANDBOX_A_REMPLACER';
+// var FEDAPAY_ENV         = 'sandbox';
 
-// MODE LIVE (production) — décommenter et remplacer quand prêt
-// var FEDAPAY_PUBLIC_KEY  = 'pk_live_VOTRE_CLE_PUBLIQUE_LIVE';
-// var FEDAPAY_SECRET_KEY  = 'sk_live_VOTRE_CLE_SECRETE_LIVE';
-// var FEDAPAY_ENV         = 'live';
+// ⚠️ CLÉ SECRÈTE FedaPay (sk_live_ / sk_sandbox_) : NE JAMAIS LA METTRE DANS CE FICHIER.
+// Ce fichier est public (GitHub Pages) et le navigateur n'en a pas besoin.
+// Si un traitement serveur en a besoin, elle se met UNIQUEMENT dans les secrets Supabase :
+//   supabase secrets set FEDAPAY_SECRET_KEY=CLE_SECRETE_FEDAPAY_A_REMPLACER
 
 // ===== PLANS D'ABONNEMENT =====
 var PLANS = [

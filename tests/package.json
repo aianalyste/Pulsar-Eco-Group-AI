@@ -1,0 +1,26 @@
+{
+  "name": "pulsar-tests",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Tests PULSAR-ECO-GROUP-AI : calculs identiques au code d'origine, nouvelles fonctions, parcours navigateur. N'est pas servi par le site.",
+  "scripts": {
+    "test": "node --experimental-strip-types --no-warnings --test moteur.test.js surveilles.test.js secrets.test.js fonctions.test.js assistant.test.mjs",
+    "test:accueil": "node --test accueil.test.js",
+    "test:tout": "node --experimental-strip-types --no-warnings --test moteur.test.js surveilles.test.js secrets.test.js fonctions.test.js assistant.test.mjs accueil.test.js parcours.test.js",
+    "captures:accueil": "node outils/captures-accueil.js",
+    "rapports:avant": "node outils/rapports-avant.js",
+    "test:parcours": "node --test parcours.test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@supabase/supabase-js": "^2.119.2",
+    "jspdf": "^2.5.1",
+    "jspdf-autotable": "^3.8.2",
+    "pixelmatch": "^5.3.0",
+    "playwright-core": "^1.65.1",
+    "pngjs": "^7.0.0",
+    "xlsx": "^0.18.5"
+  }
+}

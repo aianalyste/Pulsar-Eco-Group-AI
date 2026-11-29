@@ -86,6 +86,116 @@ var ONDULEURS_CATALOGUE = [
 ];
 
 // ================================================================
+//  ONDULEURS AJOUTÉS LE 29/11/2026 — liste du client (listes_des_onduleur.zip)
+//  + modèles vérifiés sur fiches constructeur. Valeurs recopiées des fiches :
+//  aucune valeur inventée ; un champ absent de la fiche est laissé vide.
+//  imppMax = courant max de fonctionnement PAR MPPT (même convention que ci-dessus).
+//  paralleleMax = nombre max d'unités en parallèle annoncé par le fabricant.
+// ================================================================
+var SOURCE_FELICITY_IVEM = 'Fiche Felicity Solar IVEM4024-II…12048-II (liste client), p.2 — vérifié le 29/11/2026';
+var SOURCE_FELICITY_IVGM = 'Fiche Felicity Solar IVGM5-8KLP2G1 (liste client), p.2 — vérifié le 29/11/2026';
+var SOURCE_DEYE_SG01LP1 = 'Fiche officielle Deye SUN-7.6/8K-SG01LP1-EU (deyeinverter.com, 2026) — vérifié le 29/11/2026';
+ONDULEURS_CATALOGUE.push(
+  // ----- Felicity Solar IVEM : hors réseau, haute fréquence, sortie 230 V (liste client) -----
+  { id:'o12', fabricant:'Felicity Solar', modele:'IVEM4024-II', puissanceNominale:4000, puissanceVA:4000,
+    tensionBatMin:24, tensionBatMax:24, courantChargeMax:120,
+    vocMax:500, mpptMin:60, mpptMax:500, tensionDemarrage:60, nbMppt:1, imppMax:27, puissancePVMax:6000, paralleleMax:1,
+    tensionSortie:'230 V mono', type:'Off-grid', frequence:'Haute fréquence',
+    note:'Tension batterie : 24 V nominal (plage non publiée). Surcharge non publiée.', source:SOURCE_FELICITY_IVEM },
+  { id:'o13', fabricant:'Felicity Solar', modele:'IVEM6048-II', puissanceNominale:6000, puissanceVA:6000, puissanceCrete:12000,
+    tensionBatMin:48, tensionBatMax:48, courantChargeMax:120,
+    vocMax:500, mpptMin:90, mpptMax:450, tensionDemarrage:95, nbMppt:1, imppMax:27, puissancePVMax:7500, paralleleMax:12,
+    tensionSortie:'230 V mono', type:'Off-grid', frequence:'Haute fréquence', rendement:93, surcharge:'2 × puissance nominale pendant 5 s',
+    note:'Tension batterie : 48 V nominal (plage non publiée).', source:'Fiches Felicity Solar IVEM6048-II EN et FR (liste client), p.2 — vérifié le 29/11/2026' },
+  { id:'o14', fabricant:'Felicity Solar', modele:'IVEM8048-II', puissanceNominale:8000, puissanceVA:8000,
+    tensionBatMin:48, tensionBatMax:48, courantChargeMax:150,
+    vocMax:500, mpptMin:90, mpptMax:450, tensionDemarrage:100, nbMppt:2, imppMax:20, puissancePVMax:10000, paralleleMax:6,
+    tensionSortie:'230 V mono', type:'Off-grid', frequence:'Haute fréquence',
+    note:'2 entrées PV de 20 A (5 000 W par entrée). Tension batterie : 48 V nominal. Surcharge non publiée.', source:SOURCE_FELICITY_IVEM },
+  { id:'o15', fabricant:'Felicity Solar', modele:'IVEM12048-II', puissanceNominale:12000, puissanceVA:12000,
+    tensionBatMin:48, tensionBatMax:48, courantChargeMax:240,
+    vocMax:500, mpptMin:90, mpptMax:450, tensionDemarrage:100, nbMppt:2, imppMax:27, puissancePVMax:15000, paralleleMax:6,
+    tensionSortie:'230 V mono', type:'Off-grid', frequence:'Haute fréquence',
+    note:'2 entrées PV de 27 A (7 500 W par entrée). Tension batterie : 48 V nominal. Surcharge non publiée.', source:SOURCE_FELICITY_IVEM },
+  // ----- Felicity Solar IVGM : hybride basse tension, SORTIE 120/240 V biphasée (liste client) -----
+  { id:'o16', fabricant:'Felicity Solar', modele:'IVGM5KLP2G1', puissanceNominale:5000, puissanceVA:5500,
+    tensionBatMin:40, tensionBatMax:60, courantChargeMax:120, courantDechargeMax:120,
+    vocMax:500, mpptMin:120, mpptMax:425, tensionDemarrage:100, nbMppt:2, imppMax:13, iscMax:17, puissancePVMax:7500, paralleleMax:6,
+    tensionSortie:'120/240 V biphasé (208 V)', type:'Hybride', frequence:'Haute fréquence',
+    note:'⚠️ Sortie 120/240 V : ne convient pas tel quel à un réseau 230 V monophasé. 13+13 A, Isc 17+17 A.', source:SOURCE_FELICITY_IVGM },
+  { id:'o17', fabricant:'Felicity Solar', modele:'IVGM6KLP2G1', puissanceNominale:6000, puissanceVA:6600,
+    tensionBatMin:40, tensionBatMax:60, courantChargeMax:135, courantDechargeMax:135,
+    vocMax:500, mpptMin:120, mpptMax:425, tensionDemarrage:100, nbMppt:2, imppMax:13, iscMax:17, puissancePVMax:9000, paralleleMax:6,
+    tensionSortie:'120/240 V biphasé (208 V)', type:'Hybride', frequence:'Haute fréquence',
+    note:'⚠️ Sortie 120/240 V. Entrées 26+13 A (valeur la plus faible retenue), Isc 44+17 A.', source:SOURCE_FELICITY_IVGM },
+  { id:'o18', fabricant:'Felicity Solar', modele:'IVGM7KLP2G1', puissanceNominale:7600, puissanceVA:8360,
+    tensionBatMin:40, tensionBatMax:60, courantChargeMax:190, courantDechargeMax:190,
+    vocMax:500, mpptMin:120, mpptMax:425, tensionDemarrage:100, nbMppt:2, imppMax:26, iscMax:44, puissancePVMax:11400, paralleleMax:6,
+    tensionSortie:'120/240 V biphasé (208 V)', type:'Hybride', frequence:'Haute fréquence',
+    note:'⚠️ Sortie 120/240 V. Le nom de fichier client indique « IVGM7K6 », la fiche indique « IVGM7KLP2G1 ».', source:SOURCE_FELICITY_IVGM },
+  { id:'o19', fabricant:'Felicity Solar', modele:'IVGM8KLP2G1', puissanceNominale:8000, puissanceVA:8800,
+    tensionBatMin:40, tensionBatMax:60, courantChargeMax:190, courantDechargeMax:190,
+    vocMax:500, mpptMin:120, mpptMax:425, tensionDemarrage:100, nbMppt:2, imppMax:26, iscMax:44, puissancePVMax:12000, paralleleMax:6,
+    tensionSortie:'120/240 V biphasé (208 V)', type:'Hybride', frequence:'Haute fréquence',
+    note:'⚠️ Sortie 120/240 V : ne convient pas tel quel à un réseau 230 V monophasé.', source:SOURCE_FELICITY_IVGM },
+  // ----- Modèles vérifiés sur fiche constructeur -----
+  { id:'o20', fabricant:'Deye', modele:'SUN-7.6K-SG01LP1-EU', puissanceNominale:7600, puissanceVA:8360,
+    tensionBatMin:40, tensionBatMax:60, courantChargeMax:190, courantDechargeMax:190,
+    vocMax:500, mpptMin:150, mpptMax:425, tensionDemarrage:125, nbMppt:2, imppMax:22, iscMax:28, puissancePVMax:9880,
+    tensionSortie:'230 V mono', type:'Hybride', frequence:'Haute fréquence', source:SOURCE_DEYE_SG01LP1 },
+  { id:'o21', fabricant:'Deye', modele:'SUN-8K-SG01LP1-EU', puissanceNominale:8000, puissanceVA:8800,
+    tensionBatMin:40, tensionBatMax:60, courantChargeMax:190, courantDechargeMax:190,
+    vocMax:500, mpptMin:150, mpptMax:425, tensionDemarrage:125, nbMppt:2, imppMax:22, iscMax:28, puissancePVMax:10400,
+    tensionSortie:'230 V mono', type:'Hybride', frequence:'Haute fréquence', source:SOURCE_DEYE_SG01LP1 },
+  { id:'o22', fabricant:'Growatt', modele:'SPF 6000 ES Plus', puissanceNominale:6000, puissanceVA:6000, puissanceCrete:12000,
+    tensionBatMin:48, tensionBatMax:48, vocMax:500, mpptMin:120, mpptMax:450, nbMppt:2, puissancePVMax:8000, paralleleMax:6,
+    tensionSortie:'230 V mono', type:'Off-grid', frequence:'Haute fréquence', rendement:93, surcharge:'12 000 VA (crête)',
+    aVerifier:true, note:'Tension batterie : 48 V nominal. Courant max par MPPT non publié sur la fiche consultée : à vérifier (exclu de la recommandation automatique).',
+    source:'Fiche Growatt SPF 6000 ES Plus (PDF constructeur diffusé par revendeur) — vérifié le 29/11/2026' }
+);
+
+// Onduleurs proposés par la RECOMMANDATION AUTOMATIQUE : on écarte ceux dont la sortie
+// n'est pas en 230 V (ex. 120/240 V biphasé), ceux dont une donnée obligatoire reste à
+// vérifier, et les ensembles en parallèle. Ils restent sélectionnables à la main.
+function onduleursPourRecommandation() {
+  return ONDULEURS_CATALOGUE.filter(function (o) {
+    return !o.parallele && !o.aVerifier && !/120\/240|208 ?V/.test(o.tensionSortie || '');
+  });
+}
+
+// ================================================================
+//  ONDULEURS RÉSEAU (on-grid) SANS BATTERIE — liste du client (Deye)
+//  Présents au catalogue pour information. Ils ne sont PAS sélectionnables
+//  dans le parcours actuel, qui dimensionne toujours un parc de batteries.
+//  « LV » = sortie réseau 127/220 V (et non batterie basse tension).
+// ================================================================
+var ONDULEURS_RESEAU_CATALOGUE = (function () {
+  var src = 'Fiche Deye fournie par le client (copie deye.com) — relevé le 29/11/2026';
+  var l = [];
+  function ajouter(modele, kW, pvMaxKW, d) { l.push(Object.assign({ id: 'r' + (l.length + 1), fabricant: 'Deye', modele: modele, puissanceNominale: Math.round(kW * 1000), puissancePVMax: pvMaxKW ? Math.round(pvMaxKW * 1000) : undefined, type: 'Réseau (on-grid), sans batterie', source: src }, d)); }
+  var g02 = { phases: 'Monophasé', tensionSortie: '220/230 V', vocMax: 550, mpptMin: 70, mpptMax: 500, tensionDemarrage: 80, nbMppt: 2 };
+  ajouter('SUN-7K-G02P1-EU-AM2', 7, 10.5, Object.assign({ imppMaxTexte: '18+26 A', iscTexte: '27+39 A' }, g02));
+  ajouter('SUN-7.5K-G02P1-EU-AM2', 7.5, 11.3, Object.assign({ imppMaxTexte: '18+26 A', iscTexte: '27+39 A' }, g02));
+  ajouter('SUN-8K-G02P1-EU-AM2', 8, 12, Object.assign({ imppMaxTexte: '18+26 A', iscTexte: '27+39 A' }, g02));
+  ajouter('SUN-9K-G02P1-EU-AM2', 9, 13.5, Object.assign({ imppMaxTexte: '26+26 A', iscTexte: '39+39 A' }, g02));
+  ajouter('SUN-10K-G02P1-EU-AM2', 10, 15, Object.assign({ imppMaxTexte: '26+26 A', iscTexte: '39+39 A' }, g02));
+  ajouter('SUN-10.5K-G02P1-EU-AM2', 10.5, 15.8, Object.assign({ imppMaxTexte: '26+26 A', iscTexte: '39+39 A' }, g02));
+  var g04 = { phases: 'Monophasé', tensionSortie: '220/230 V', vocMax: 550, mpptMin: 70, mpptMax: 500, tensionDemarrage: 80, nbMppt: 1, imppMaxTexte: '20 A', iscTexte: '30 A' };
+  [[1, 1.3], [1.5, 2], [2, 2.6], [2.2, 2.9], [2.5, 3.3], [2.7, 3.5], [3, 3.9], [3.3, 4.3], [3.6, 4.7], [4, 5.2]].forEach(function (m) {
+    ajouter('SUN-' + m[0] + 'K-G04P1-EU-AM1', m[0], m[1], g04);
+  });
+  var g01 = { phases: 'Triphasé', tensionSortie: '230/400 V', vocMax: 1100, mpptMin: 200, mpptMax: 1000, tensionDemarrage: 250, nbMppt: 8, note: 'Courants par MPPT non fournis : à vérifier sur la fiche officielle.' };
+  [120, 125, 130, 135, 136].forEach(function (k) { ajouter('SUN-' + k + 'K-G01P3-EU-AM8', k, null, g01); });
+  var g04p3 = { phases: 'Triphasé', tensionSortie: '220/380 V, 230/400 V', vocMax: 1100, mpptMin: 200, mpptMax: 1000, tensionDemarrage: 250, nbMppt: 4, imppMaxTexte: '40×4 A', iscTexte: '60×4 A' };
+  [[60, 90], [70, 105], [75, 112.5], [80, 120]].forEach(function (m) { ajouter('SUN-' + m[0] + 'K-G04P3-EU-AM4', m[0], m[1], g04p3); });
+  var lv8 = { phases: 'Triphasé basse tension réseau', tensionSortie: '127/220 V, 133/230 V', vocMax: 800, mpptMin: 200, mpptMax: 700, tensionDemarrage: 250, nbMppt: 8, note: 'Courants par MPPT non fournis : à vérifier sur la fiche officielle.' };
+  [[60, 90], [70, 105], [75, 112.5]].forEach(function (m) { ajouter('SUN-' + m[0] + 'K-G01P3-EU-AM8-LV', m[0], m[1], lv8); });
+  var lv4 = { phases: 'Triphasé basse tension réseau', tensionSortie: '127/220 V, 133/230 V', vocMax: 800, mpptMin: 200, mpptMax: 700, tensionDemarrage: 250, imppMaxTexte: '40 A par MPPT', iscTexte: '60 A par MPPT', note: '3 ou 4 MPPT selon le modèle : à confirmer.' };
+  [[23, 36.8], [25, 40], [30, 48]].forEach(function (m) { ajouter('SUN-' + m[0] + 'K-G04-LV', m[0], m[1], lv4); });
+  return l;
+})();
+
+// ================================================================
 //  Ajout de composants personnalisés (localStorage — remplacé par
 //  un stockage partagé Firestore, voir catalogue-cloud.js)
 // ================================================================

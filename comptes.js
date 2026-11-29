@@ -1,127 +1,277 @@
 // ================================================================
-//  PULSAR ECO GROUP — COMPTES & MES PROJETS v11 (point 2)
-//  Utilise Firebase (Authentication + Firestore), service gratuit
-//  jusqu'à un volume largement suffisant pour démarrer.
+//  PULSAR ECO GROUP — COMPTES, PROJETS ET HISTORIQUE (backend Supabase)
+//  Base PostgreSQL + authentification + sécurité par ligne (RLS) :
+//  chaque utilisateur ne voit et ne modifie QUE ses propres projets,
+//  contrôlé par le serveur (voir supabase/migrations/).
 //
-//  ⚠️ CONFIGURATION REQUISE avant que ce fichier fonctionne :
-//  1. Aller sur https://console.firebase.google.com
-//  2. Créer un projet (gratuit, "Spark plan")
-//  3. Authentication -> Sign-in method -> activer "Email/Password"
-//  4. Firestore Database -> Créer une base (mode production)
-//  5. Project settings -> vos apps -> "Config" -> copier les 6 valeurs
-//     ci-dessous (firebaseConfig)
-//  6. Régles Firestore recommandées (Firestore -> Règles) :
-//     rules_version = '2';
-//     service cloud.firestore {
-//       match /databases/{database}/documents {
-//         match /projets/{projetId} {
-//           allow read, update, delete: if request.auth != null && request.auth.uid == resource.data.uid;
-//           allow create: if request.auth != null && request.auth.uid == request.resource.data.uid;
-//         }
-//       }
-//     }
+//  Tant que les 2 valeurs ci-dessous ne sont pas renseignées, le site
+//  fonctionne en « mode démonstration local » (données dans le
+//  navigateur uniquement) pour pouvoir tester le parcours.
 // ================================================================
 
-// ================================================================
-//  PULSAR ECO GROUP — COMPTES & MES PROJETS
-//  Utilise Firebase (Authentication + Firestore).
-//  ✅ Configuration déjà remplie avec le projet "pulsar-eco-group".
-// ================================================================
+// ⚠️ REMPLACE ICI PAR TA VRAIE CLÉ AVANT DE REDÉPLOYER — URL du projet Supabase
+//    (Supabase > Project Settings > API > Project URL)
+var SUPABASE_URL = 'https://VOTRE_PROJET_A_REMPLACER.supabase.co';
 
-var firebaseConfig = {
-  apiKey: "AIzaSyDygmPjCKQ4BXrCzz8nNxXvhftMxQbQg-Y",
-  authDomain: "pulsar-eco-group.firebaseapp.com",
-  projectId: "pulsar-eco-group",
-  storageBucket: "pulsar-eco-group.firebasestorage.app",
-  messagingSenderId: "255766033995",
-  appId: "1:255766033995:web:c4ea6eeaac236ee2893fce"
-};
+// ⚠️ REMPLACE ICI PAR TA VRAIE CLÉ AVANT DE REDÉPLOYER — clé « anon public » Supabase
+//    (Supabase > Project Settings > API > Project API keys > anon public).
+//    Ne JAMAIS mettre ici la clé « service_role » (secrète).
+var SUPABASE_ANON_KEY = 'SUPABASE_ANON_KEY_A_REMPLACER';
 
-var _fbApp = null, _fbAuth = null, _fbDb = null, _configured = false;
+// Ancienne configuration Firebase : n'est plus utilisée par le site (remplacée par Supabase).
+// Les vraies valeurs ont été retirées. ⚠️ À remplir UNIQUEMENT si vous réactivez Firebase :
+// var firebaseConfig = {
+//   apiKey: "FIREBASE_API_KEY_A_REMPLACER",                 // ⚠️ REMPLACE ICI PAR TA VRAIE CLÉ
+//   authDomain: "FIREBASE_PROJET_A_REMPLACER.firebaseapp.com",
+//   projectId: "FIREBASE_PROJET_A_REMPLACER",
+//   storageBucket: "FIREBASE_PROJET_A_REMPLACER.firebasestorage.app",
+//   messagingSenderId: "FIREBASE_SENDER_ID_A_REMPLACER",
+//   appId: "FIREBASE_APP_ID_A_REMPLACER"
+// };
 
-function initFirebase() {
-  if (firebaseConfig.apiKey === "VOTRE_API_KEY") {
-    console.warn("⚠️ Firebase non configuré : remplissez firebaseConfig dans comptes.js");
-    return false;
+var _sb = null, _utilisateur = null, _modeLocal = false;
+
+function cleRenseignee(v) { return v && v.indexOf('A_REMPLACER') === -1; }
+
+function initBackend() {
+  if (cleRenseignee(SUPABASE_URL) && cleRenseignee(SUPABASE_ANON_KEY) && window.supabase && window.supabase.createClient) {
+    _sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+    });
+    _modeLocal = false;
+  } else {
+    _modeLocal = true;
+    console.warn('Supabase non configuré (comptes.js) : mode démonstration local.');
   }
-  _fbApp = firebase.initializeApp(firebaseConfig);
-  _fbAuth = firebase.auth();
-  _fbDb = firebase.firestore();
-  _configured = true;
-  return true;
+  return !_modeLocal;
+}
+function backendEstConfigure() { return !!_sb && !_modeLocal; }
+function estModeLocal() { return _modeLocal; }
+// Alias conservés pour les anciens appels
+function initFirebase() { return initBackend(); }
+function firebaseEstConfigure() { return backendEstConfigure(); }
+
+function jetonSession() {
+  if (!backendEstConfigure()) return Promise.resolve(null);
+  return _sb.auth.getSession().then(function (r) { return r.data.session ? r.data.session.access_token : null; });
 }
 
-function firebaseEstConfigure() { return _configured; }
+// ================================================================
+//  MODE DÉMONSTRATION LOCAL (navigateur) — même interface que Supabase
+// ================================================================
+var LOCAL = {
+  lire: function (cle, defaut) { try { var v = localStorage.getItem(cle); return v ? JSON.parse(v) : defaut; } catch (e) { return defaut; } },
+  ecrire: function (cle, v) { localStorage.setItem(cle, JSON.stringify(v)); },
+  uuid: function () {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) { var r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); });
+  },
+  hacher: function (txt) {
+    var data = new TextEncoder().encode('pulsar-local:' + txt);
+    return crypto.subtle.digest('SHA-256', data).then(function (b) {
+      return Array.from(new Uint8Array(b)).map(function (x) { return x.toString(16).padStart(2, '0'); }).join('');
+    });
+  },
+  cleProjets: function () { return 'pulsar_local_projets_' + (_utilisateur ? _utilisateur.id : 'x'); },
+  cleHistorique: function () { return 'pulsar_local_historique_' + (_utilisateur ? _utilisateur.id : 'x'); },
+  journaliser: function (p, action) {
+    var h = LOCAL.lire(LOCAL.cleHistorique(), []);
+    h.unshift({ id: Date.now() + Math.random(), projet_id: p.id, reference: p.reference, nom_projet: p.nom_projet, action: action,
+      etape: p.etape, version: p.version, etat: p.etat, date_action: new Date().toISOString() });
+    LOCAL.ecrire(LOCAL.cleHistorique(), h.slice(0, 300));
+  },
+  prochaineReference: function () {
+    var n = (LOCAL.lire('pulsar_local_compteur', 0) || 0) + 1;
+    LOCAL.ecrire('pulsar_local_compteur', n);
+    return 'PEG-' + new Date().getFullYear() + '-' + String(n).padStart(6, '0');
+  }
+};
+var _abonnesAuth = [];
+function notifierAuth() { _abonnesAuth.forEach(function (cb) { try { cb(_utilisateur); } catch (e) { console.error(e); } }); }
 
-// ---------------- Authentification ----------------
+// ================================================================
+//  AUTHENTIFICATION
+// ================================================================
 function creerCompte(email, motDePasse) {
-  return _fbAuth.createUserWithEmailAndPassword(email, motDePasse);
-}
-function seConnecter(email, motDePasse) {
-  return _fbAuth.signInWithEmailAndPassword(email, motDePasse);
-}
-function seDeconnecter() {
-  return _fbAuth.signOut();
-}
-function utilisateurActuel() {
-  return _fbAuth ? _fbAuth.currentUser : null;
-}
-function surChangementAuth(callback) {
-  if (_fbAuth) _fbAuth.onAuthStateChanged(callback);
-}
-
-// ---------------- Mes Projets ----------------
-function creerProjet(nomProjet, typeModule) {
-  var user = utilisateurActuel();
-  if (!user) return Promise.reject(new Error('Non connecté'));
-  var projet = {
-    uid: user.uid,
-    nomProjet: nomProjet,
-    typeModule: typeModule,
-    dateCreation: firebase.firestore.FieldValue.serverTimestamp(),
-    dateMaj: firebase.firestore.FieldValue.serverTimestamp(),
-    etatComplet: { etape: 1, ETAT: {} }
-  };
-  return _fbDb.collection('projets').add(projet);
-}
-
-function sauvegarderProgressionProjet(projetId, etape, etatWizard) {
-  return _fbDb.collection('projets').doc(projetId).update({
-    dateMaj: firebase.firestore.FieldValue.serverTimestamp(),
-    etatComplet: { etape: etape, ETAT: etatWizard }
+  if (!_modeLocal) {
+    return _sb.auth.signUp({ email: email, password: motDePasse, options: { emailRedirectTo: window.location.href.split('#')[0] } })
+      .then(function (r) {
+        if (r.error) throw r.error;
+        if (!r.data.session) { var e = new Error('Compte créé : confirmez votre adresse via l\'e-mail reçu, puis connectez-vous.'); e.code = 'confirmation'; throw e; }
+        _utilisateur = r.data.user; return r.data.user;
+      });
+  }
+  var comptes = LOCAL.lire('pulsar_local_comptes', {});
+  if (comptes[email]) return Promise.reject({ code: 'auth/email-already-in-use' });
+  if (!motDePasse || motDePasse.length < 8) return Promise.reject({ code: 'auth/weak-password' });
+  return LOCAL.hacher(motDePasse).then(function (h) {
+    comptes[email] = { id: LOCAL.uuid(), email: email, mdp: h };
+    LOCAL.ecrire('pulsar_local_comptes', comptes);
+    return seConnecter(email, motDePasse);
   });
+}
+
+function seConnecter(email, motDePasse) {
+  if (!_modeLocal) {
+    return _sb.auth.signInWithPassword({ email: email, password: motDePasse }).then(function (r) {
+      if (r.error) throw r.error;
+      _utilisateur = r.data.user; return r.data.user;
+    });
+  }
+  var c = LOCAL.lire('pulsar_local_comptes', {})[email];
+  if (!c) return Promise.reject({ code: 'auth/user-not-found' });
+  return LOCAL.hacher(motDePasse).then(function (h) {
+    if (h !== c.mdp) throw { code: 'auth/wrong-password' };
+    _utilisateur = { id: c.id, email: c.email };
+    LOCAL.ecrire('pulsar_local_session', _utilisateur);
+    notifierAuth();
+    return _utilisateur;
+  });
+}
+
+function reinitialiserMotDePasse(email) {
+  if (_modeLocal) return Promise.reject(new Error('Réinitialisation indisponible en mode démonstration local.'));
+  return _sb.auth.resetPasswordForEmail(email, { redirectTo: window.location.href.split('#')[0] }).then(function (r) { if (r.error) throw r.error; });
+}
+function changerMotDePasse(nouveau) {
+  if (_modeLocal) return Promise.reject(new Error('Indisponible en mode local.'));
+  return _sb.auth.updateUser({ password: nouveau }).then(function (r) { if (r.error) throw r.error; });
+}
+
+function seDeconnecter() {
+  _utilisateur = null;
+  if (!_modeLocal) return _sb.auth.signOut();
+  localStorage.removeItem('pulsar_local_session');
+  notifierAuth();
+  return Promise.resolve();
+}
+
+function utilisateurActuel() { return _utilisateur; }
+
+function surChangementAuth(callback) {
+  if (!_modeLocal && _sb) {
+    _sb.auth.onAuthStateChange(function (evenement, session) {
+      _utilisateur = session ? session.user : null;
+      if (evenement === 'PASSWORD_RECOVERY' && typeof demanderNouveauMotDePasse === 'function') { demanderNouveauMotDePasse(); return; }
+      if (evenement === 'INITIAL_SESSION' || evenement === 'SIGNED_IN' || evenement === 'SIGNED_OUT') callback(_utilisateur);
+    });
+    return;
+  }
+  _abonnesAuth.push(callback);
+  _utilisateur = LOCAL.lire('pulsar_local_session', null);
+  setTimeout(function () { callback(_utilisateur); }, 0);
+}
+
+// ================================================================
+//  PROJETS — chaque projet a un UUID + une référence PEG-AAAA-NNNNNN
+// ================================================================
+var CHAMPS_LISTE = 'id,reference,nom_projet,type_module,etape,statut,resume,version,date_creation,date_maj';
+
+function erreurSiNonConnecte() { if (!_utilisateur) return Promise.reject(new Error('Non connecté')); return null; }
+
+function creerProjet(nomProjet, typeModule, etatInitial) {
+  var e = erreurSiNonConnecte(); if (e) return e;
+  var etat = etatInitial || {};
+  if (!_modeLocal) {
+    return _sb.from('projets').insert({ nom_projet: nomProjet, type_module: typeModule, etat: etat, etape: (etat._etape || 1) })
+      .select(CHAMPS_LISTE).single().then(function (r) { if (r.error) throw r.error; return r.data; });
+  }
+  var liste = LOCAL.lire(LOCAL.cleProjets(), []);
+  var maintenant = new Date().toISOString();
+  var p = { id: LOCAL.uuid(), reference: LOCAL.prochaineReference(), nom_projet: nomProjet, type_module: typeModule,
+    etape: etat._etape || 1, statut: 'brouillon', resume: {}, version: 1, etat: etat, date_creation: maintenant, date_maj: maintenant };
+  liste.unshift(p);
+  LOCAL.ecrire(LOCAL.cleProjets(), liste);
+  LOCAL.journaliser(p, etat._origine || 'creation');
+  return Promise.resolve(p);
+}
+
+// Enregistre l'étape courante et TOUT l'état du parcours (saisies, cases cochées, choix)
+function sauvegarderProgressionProjet(projetId, etape, etat, resume, statut) {
+  var e = erreurSiNonConnecte(); if (e) return e;
+  var maj = { etape: etape, etat: etat };
+  if (resume) maj.resume = resume;
+  if (statut) maj.statut = statut;
+  if (!_modeLocal) {
+    return _sb.from('projets').update(maj).eq('id', projetId).select('id,version,date_maj,reference').single()
+      .then(function (r) { if (r.error) throw r.error; return r.data; });
+  }
+  var liste = LOCAL.lire(LOCAL.cleProjets(), []);
+  var p = liste.find(function (x) { return x.id === projetId; });
+  if (!p) return Promise.reject(new Error('Projet introuvable'));
+  Object.assign(p, maj, { version: p.version + 1, date_maj: new Date().toISOString() });
+  LOCAL.ecrire(LOCAL.cleProjets(), liste);
+  LOCAL.journaliser(p, 'etape');
+  return Promise.resolve({ id: p.id, version: p.version, date_maj: p.date_maj, reference: p.reference });
 }
 
 function listerMesProjets() {
-  var user = utilisateurActuel();
-  if (!user) return Promise.resolve([]);
-  return _fbDb.collection('projets').where('uid', '==', user.uid).orderBy('dateMaj', 'desc').get()
-    .then(function (snap) {
-      var liste = [];
-      snap.forEach(function (doc) { liste.push(Object.assign({ id: doc.id }, doc.data())); });
-      return liste;
-    });
+  if (!_utilisateur) return Promise.resolve([]);
+  if (!_modeLocal) {
+    return _sb.from('projets').select(CHAMPS_LISTE).order('date_maj', { ascending: false })
+      .then(function (r) { if (r.error) throw r.error; return r.data; });
+  }
+  return Promise.resolve(LOCAL.lire(LOCAL.cleProjets(), []).map(function (p) {
+    var c = Object.assign({}, p); delete c.etat; return c;
+  }).sort(function (a, b) { return a.date_maj < b.date_maj ? 1 : -1; }));
 }
 
 function chargerProjet(projetId) {
-  return _fbDb.collection('projets').doc(projetId).get().then(function (doc) {
-    if (!doc.exists) throw new Error('Projet introuvable');
-    return Object.assign({ id: doc.id }, doc.data());
-  });
+  if (!_modeLocal) {
+    return _sb.from('projets').select('*').eq('id', projetId).single().then(function (r) {
+      if (r.error || !r.data) throw new Error('Projet introuvable ou accès refusé');
+      return r.data;
+    });
+  }
+  var p = LOCAL.lire(LOCAL.cleProjets(), []).find(function (x) { return x.id === projetId; });
+  return p ? Promise.resolve(JSON.parse(JSON.stringify(p))) : Promise.reject(new Error('Projet introuvable'));
 }
 
 function dupliquerProjet(projetId, nouveauNom) {
   return chargerProjet(projetId).then(function (p) {
-    return creerProjet(nouveauNom, p.typeModule).then(function (ref) {
-      return sauvegarderProgressionProjet(ref.id, p.etatComplet.etape, p.etatComplet.ETAT).then(function () { return ref.id; });
-    });
+    var etat = JSON.parse(JSON.stringify(p.etat || {}));
+    etat._origine = 'duplication';
+    etat._etape = p.etape;
+    return creerProjet(nouveauNom, p.type_module, etat);
   });
 }
 
 function renommerProjet(projetId, nouveauNom) {
-  return _fbDb.collection('projets').doc(projetId).update({ nomProjet: nouveauNom });
+  if (!_modeLocal) return _sb.from('projets').update({ nom_projet: nouveauNom }).eq('id', projetId).then(function (r) { if (r.error) throw r.error; });
+  var liste = LOCAL.lire(LOCAL.cleProjets(), []);
+  var p = liste.find(function (x) { return x.id === projetId; });
+  if (p) { p.nom_projet = nouveauNom; p.version++; p.date_maj = new Date().toISOString(); LOCAL.journaliser(p, 'renommage'); }
+  LOCAL.ecrire(LOCAL.cleProjets(), liste);
+  return Promise.resolve();
 }
 
 function supprimerProjet(projetId) {
-  return _fbDb.collection('projets').doc(projetId).delete();
+  if (!_modeLocal) return _sb.from('projets').delete().eq('id', projetId).then(function (r) { if (r.error) throw r.error; });
+  LOCAL.ecrire(LOCAL.cleProjets(), LOCAL.lire(LOCAL.cleProjets(), []).filter(function (x) { return x.id !== projetId; }));
+  LOCAL.ecrire(LOCAL.cleHistorique(), LOCAL.lire(LOCAL.cleHistorique(), []).filter(function (x) { return x.projet_id !== projetId; }));
+  return Promise.resolve();
+}
+
+// Historique des enregistrements (toutes étapes, tous projets de l'utilisateur)
+function listerHistorique(limite) {
+  if (!_utilisateur) return Promise.resolve([]);
+  if (!_modeLocal) {
+    return _sb.from('projets_historique').select('id,projet_id,reference,nom_projet,action,etape,version,date_action')
+      .order('date_action', { ascending: false }).limit(limite || 100)
+      .then(function (r) { if (r.error) throw r.error; return r.data; });
+  }
+  return Promise.resolve(LOCAL.lire(LOCAL.cleHistorique(), []).slice(0, limite || 100).map(function (h) {
+    var c = Object.assign({}, h); delete c.etat; return c;
+  }));
+}
+
+// Restaure une version de l'historique dans le projet (crée une nouvelle version, rien n'est effacé)
+function restaurerVersion(historiqueId) {
+  var lecture = _modeLocal
+    ? Promise.resolve(LOCAL.lire(LOCAL.cleHistorique(), []).find(function (h) { return String(h.id) === String(historiqueId); }))
+    : _sb.from('projets_historique').select('projet_id,etape,etat').eq('id', historiqueId).single().then(function (r) { if (r.error) throw r.error; return r.data; });
+  return lecture.then(function (h) {
+    if (!h) throw new Error('Version introuvable');
+    return sauvegarderProgressionProjet(h.projet_id, h.etape || 1, h.etat || {}).then(function () { return h.projet_id; });
+  });
 }

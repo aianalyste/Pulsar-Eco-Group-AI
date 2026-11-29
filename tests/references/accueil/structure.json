@@ -1,0 +1,48 @@
+{
+  "titreOnglet": "Pulsar Eco Group",
+  "logo": [
+    "images/Pulsar Icon.jpeg"
+  ],
+  "entete": [
+    "Pulsar Eco Group",
+    "Plateforme IA de Dimensionnement Solaire",
+    "Ménages · Entreprises · Agriculture — Partout en Afrique"
+  ],
+  "bienvenue": [
+    "Bienvenue — Choisissez votre profil"
+  ],
+  "cartes": [
+    {
+      "lien": "agri.html",
+      "texte": "🌱 Module Agricole Pompage solaire & irrigation"
+    },
+    {
+      "lien": "entreprise.html",
+      "texte": "🏢 Entreprises & Institutions Écoles, cliniques, PME, industries"
+    },
+    {
+      "lien": "menage.html",
+      "texte": "🏡 Ménage Installation domestique"
+    }
+  ],
+  "contact": [
+    "Contactez-nous"
+  ],
+  "liensContact": [
+    "https://www.facebook.com/profile.php?id=100063567024819",
+    "https://wa.me/22892196727",
+    "tel:+22892196727",
+    "tel:+22890104393",
+    "tel:+22893775800"
+  ],
+  "textesContact": [
+    "Facebook",
+    "WhatsApp",
+    "+228 92 19 67 27",
+    "+228 90 10 43 93",
+    "+228 93 77 58 00"
+  ],
+  "pied": [
+    "Pulsar Eco Group © 2026"
+  ]
+}
