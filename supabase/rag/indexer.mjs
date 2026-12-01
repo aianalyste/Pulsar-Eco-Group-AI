@@ -3,11 +3,11 @@
 //  PULSAR ECO GROUP — INDEXATION DE LA BASE DOCUMENTAIRE (RAG)
 //  Lit supabase/rag/documents/ (.md, .txt, .pdf, .docx) + le catalogue
 //  du site, découpe en passages (avec page / section), calcule les
-//  embeddings (si VOYAGE_API_KEY est fourni) et enregistre dans Supabase.
+//  vecteurs Gemini (si GEMINI_API_KEY est fourni) et enregistre dans Supabase.
 //
 //  Utilisation (sur votre ordinateur, jamais dans le site) :
 //    cd supabase/rag && npm install
-//    SUPABASE_URL=https://xxx.supabase.co SUPABASE_SERVICE_ROLE_KEY=... VOYAGE_API_KEY=... node indexer.mjs
+//    SUPABASE_URL=https://xxx.supabase.co SUPABASE_SERVICE_ROLE_KEY=... GEMINI_API_KEY=... node indexer.mjs
 //    node indexer.mjs --essai          (affiche le découpage sans rien envoyer)
 //  ⚠️ La clé service_role est SECRÈTE : ne la mettez jamais dans un fichier du dépôt.
 //  Ajoutez vos guides, normes et catalogues fabricants (PDF) dans documents/
@@ -95,19 +95,28 @@ export function documentCatalogue() {
   return { meta: { titre: 'Catalogue des équipements Pulsar (catalogues.js)', source: 'catalogues.js — plateforme Pulsar', categorie: 'catalogue' }, corps: t };
 }
 
-// ---------------------------------------------------------------- Embeddings
+// ---------------------------------------------------------------- Embeddings (Google Gemini)
+// Même clé que l'assistant : GEMINI_API_KEY. Modèle gemini-embedding-001,
+// 1024 dimensions (= colonne vector(1024) de la base), vecteurs normalisés.
 async function embeddings(textes) {
-  const cle = process.env.VOYAGE_API_KEY;
+  const cle = process.env.GEMINI_API_KEY;
   if (!cle) return textes.map(() => null);
   const res = [];
-  for (let i = 0; i < textes.length; i += 32) {
-    const r = await fetch('https://api.voyageai.com/v1/embeddings', {
-      method: 'POST', headers: { Authorization: `Bearer ${cle}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ input: textes.slice(i, i + 32), model: process.env.VOYAGE_MODEL || 'voyage-3.5', input_type: 'document', output_dimension: 1024 }),
-    });
-    if (!r.ok) throw new Error('Voyage : ' + r.status + ' ' + (await r.text()));
-    const j = await r.json();
-    j.data.forEach((d) => res.push(d.embedding));
+  for (const texte of textes) {
+    let essai = 0;
+    for (;;) {
+      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:embedContent', {
+        method: 'POST', headers: { 'x-goog-api-key': cle, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content: { parts: [{ text: texte.slice(0, 8000) }] }, taskType: 'RETRIEVAL_DOCUMENT', outputDimensionality: 1024 }),
+      });
+      if (r.status === 429 && essai++ < 5) { await new Promise((ok) => setTimeout(ok, 15000)); continue; }   // quota gratuit : on patiente
+      if (!r.ok) throw new Error('Gemini : ' + r.status + ' ' + (await r.text()));
+      const j = await r.json();
+      const v = (j.embedding && j.embedding.values) || (j.embeddings && j.embeddings[0].values);
+      const n = Math.sqrt(v.reduce((s, x) => s + x * x, 0)) || 1;
+      res.push(v.map((x) => x / n));
+      break;
+    }
   }
   return res;
 }
@@ -147,7 +156,7 @@ async function principal() {
       if (e2) throw e2;
     }
   }
-  console.log(`Terminé : ${docs.length} document(s), ${total} passage(s)${process.env.VOYAGE_API_KEY ? ' avec embeddings' : ' (sans embeddings : recherche plein texte uniquement)'}.`);
+  console.log(`Terminé : ${docs.length} document(s), ${total} passage(s)${process.env.GEMINI_API_KEY ? ' avec vecteurs Gemini' : ' (sans embeddings : recherche plein texte uniquement)'}.`);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {

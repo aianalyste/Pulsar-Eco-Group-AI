@@ -44,65 +44,189 @@ initBackend();
 chargerCataloguesPartages();   // catalogue commun (Supabase) ou ajouts locaux en mode démonstration
 
 // ================================================================
-//  AUTHENTIFICATION
+//  AUTHENTIFICATION — écran simple : « J'ai déjà un compte » /
+//  « Créer mon compte » / « Mot de passe oublié ». Les boutons sont
+//  toujours réactivés (même après une erreur) et chaque erreur affiche
+//  un message clair qui dit exactement quoi faire.
 // ================================================================
+var AUTH = { mode: 'connexion', enCours: false };
+var AIDE_WHATSAPP = 'Besoin d\'aide ? Écrivez-nous sur WhatsApp au +228 92 19 67 27.';
+
 function afficherEcranAuth() {
-  ['ecran-dashboard', 'ecran-wizard'].forEach(function (id) { var e = document.getElementById(id); if (e) e.style.display = 'none'; });
+  ['ecran-dashboard', 'ecran-wizard', 'menu-lateral'].forEach(function (id) { var e = document.getElementById(id); if (e) e.style.display = 'none'; });
+  document.body.classList.remove('app-connecte');
   document.getElementById('ecran-auth').style.display = 'block';
   var b = document.getElementById('bandeau-mode-local');
   if (b) b.style.display = estModeLocal() ? 'block' : 'none';
+  if (!AUTH.recuperation) choisirModeAuth(AUTH.mode || 'connexion', true);
 }
 
-function soumettreAuth(mode) {
-  var email = document.getElementById('auth-email').value.trim();
-  var mdp = document.getElementById('auth-mdp').value;
-  var msg = document.getElementById('auth-message');
-  msg.textContent = '';
-  if (!email || !mdp) { msg.textContent = 'Renseignez un email et un mot de passe.'; return; }
-  if (mode === 'inscription' && mdp.length < 8) { msg.textContent = 'Mot de passe trop court (8 caractères minimum).'; return; }
-  msg.textContent = '⏳ Connexion…';
+function elAuth(id) { return document.getElementById(id); }
+
+function choisirModeAuth(mode, garderMessage) {
+  AUTH.mode = mode;
+  AUTH.recuperation = false;
+  var connexion = mode === 'connexion', inscription = mode === 'inscription', oubli = mode === 'oubli';
+  var oc = elAuth('onglet-connexion'), oi = elAuth('onglet-inscription');
+  if (oc) { oc.classList.toggle('actif', connexion); oc.setAttribute('aria-selected', connexion); }
+  if (oi) { oi.classList.toggle('actif', inscription); oi.setAttribute('aria-selected', inscription); }
+  if (elAuth('form-auth')) elAuth('form-auth').hidden = oubli;
+  if (elAuth('form-oubli')) elAuth('form-oubli').hidden = !oubli;
+  if (elAuth('form-nouveau-mdp')) elAuth('form-nouveau-mdp').hidden = true;
+  if (elAuth('auth-onglets')) elAuth('auth-onglets').hidden = oubli;
+  if (elAuth('lien-oubli')) elAuth('lien-oubli').hidden = !connexion;
+  var bouton = elAuth('auth-bouton');
+  if (bouton) bouton.textContent = inscription ? 'Créer mon compte' : 'Se connecter';
+  var mdp = elAuth('auth-mdp');
+  if (mdp) mdp.setAttribute('autocomplete', inscription ? 'new-password' : 'current-password');
+  var aide = elAuth('auth-aide-mode');
+  if (aide) aide.textContent = inscription
+    ? 'Gratuit et immédiat : choisissez un mot de passe (8 caractères minimum), votre espace s\'ouvre tout de suite.'
+    : 'Tapez l\'email et le mot de passe choisis lors de la création de votre compte.';
+  if (oubli && elAuth('oubli-email')) elAuth('oubli-email').value = (elAuth('auth-email') || {}).value || '';
+  if (!garderMessage) messageAuth('');
+  occuperAuth(false);
+}
+
+function afficherOubli() { choisirModeAuth('oubli'); }
+
+function voirMotDePasse(id) {
+  var c = elAuth(id || 'auth-mdp');
+  c.type = c.type === 'password' ? 'text' : 'password';
+}
+
+// Message sous le formulaire : type 'erreur' | 'info' | 'ok', actions = boutons « que faire »
+function messageAuth(texte, type, actions) {
+  var zone = elAuth('auth-message');
+  if (!zone) return;
+  zone.className = 'auth-message' + (texte ? ' auth-' + (type || 'erreur') : '');
+  zone.innerHTML = '';
+  if (!texte) return;
+  var p = document.createElement('p'); p.textContent = texte; zone.appendChild(p);
+  (actions || []).forEach(function (a) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'auth-action'; b.textContent = a.libelle;
+    b.onclick = a.action;
+    zone.appendChild(b);
+  });
+}
+
+function occuperAuth(occupe) {
+  AUTH.enCours = !!occupe;
+  ['auth-bouton', 'oubli-bouton', 'nouveau-mdp-bouton', 'onglet-connexion', 'onglet-inscription'].forEach(function (id) {
+    var b = elAuth(id); if (b) b.disabled = !!occupe;
+  });
+}
+
+function emailCorrect(email) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email); }
+
+// Compatibilité : soumettreAuth('inscription') / soumettreAuth('connexion')
+function soumettreAuth(modeForce) {
+  if (AUTH.enCours) return;
+  if (modeForce === 'inscription' || modeForce === 'connexion') choisirModeAuth(modeForce, true);
+  var mode = AUTH.mode === 'inscription' ? 'inscription' : 'connexion';
+  var email = elAuth('auth-email').value.trim().toLowerCase();
+  var mdp = elAuth('auth-mdp').value;
+  if (!email) { messageAuth('Tapez votre adresse email (exemple : kossi@gmail.com).'); elAuth('auth-email').focus(); return; }
+  if (!emailCorrect(email)) { messageAuth('Cette adresse email n\'est pas complète. Elle doit ressembler à : kossi@gmail.com'); elAuth('auth-email').focus(); return; }
+  if (!mdp) { messageAuth('Tapez votre mot de passe.'); elAuth('auth-mdp').focus(); return; }
+  if (mode === 'inscription' && mdp.length < 8) { messageAuth('Mot de passe trop court : choisissez au moins 8 caractères (lettres et chiffres).'); elAuth('auth-mdp').focus(); return; }
+
+  occuperAuth(true);
+  messageAuth(mode === 'inscription' ? '⏳ Création de votre compte…' : '⏳ Connexion…', 'info');
   var action = mode === 'inscription' ? creerCompte(email, mdp) : seConnecter(email, mdp);
-  action.then(function () { msg.textContent = ''; afficherTableauDeBord('accueil'); })
-    .catch(function (err) { msg.textContent = traduireErreurAuth(err); });
+  action.then(function () {
+    messageAuth('');
+    elAuth('auth-mdp').value = '';
+    afficherTableauDeBord('accueil');
+  }).catch(function (err) {
+    var m = expliquerErreurAuth(err, mode, email);
+    messageAuth(m.texte, 'erreur', m.actions);
+  }).then(function () { occuperAuth(false); });
 }
 
-function traduireErreurAuth(err) {
-  var code = (err && (err.code || err.error_code)) || '', texte = (err && err.message) || '';
-  var m = {
-    'auth/email-already-in-use': 'Cet email a déjà un compte. Connectez-vous plutôt.',
-    'user_already_exists': 'Cet email a déjà un compte. Connectez-vous plutôt.',
-    'auth/weak-password': 'Mot de passe trop court (8 caractères minimum).',
-    'weak_password': 'Mot de passe trop faible (8 caractères minimum).',
-    'auth/user-not-found': 'Aucun compte avec cet email (cliquez « Créer un compte »).',
-    'auth/wrong-password': 'Mot de passe incorrect.',
-    'invalid_credentials': 'Email ou mot de passe incorrect.',
-    'email_not_confirmed': 'Adresse email non confirmée : ouvrez le lien reçu par email.',
-    'over_request_rate_limit': 'Trop de tentatives : réessayez dans quelques minutes.',
-    'confirmation': texte
-  };
-  if (m[code]) return m[code];
-  if (/invalid login credentials/i.test(texte)) return m.invalid_credentials;
-  return 'Erreur : ' + (texte || 'connexion impossible');
+// Traduit toute erreur en message simple + boutons d'action
+function expliquerErreurAuth(err, mode, email) {
+  var code = String((err && (err.code || err.error_code)) || ''), texte = String((err && err.message) || '');
+  var statut = err && err.status;
+  var versInscription = { libelle: 'Créer mon compte avec cet email', action: function () { choisirModeAuth('inscription'); elAuth('auth-email').value = email; elAuth('auth-mdp').focus(); } };
+  var versConnexion = { libelle: 'Aller à « J\'ai déjà un compte »', action: function () { choisirModeAuth('connexion'); elAuth('auth-email').value = email; elAuth('auth-mdp').focus(); } };
+  var versOubli = { libelle: 'Mot de passe oublié', action: function () { choisirModeAuth('oubli'); } };
+
+  if (code === 'compte_inconnu') return { texte: 'Aucun compte n\'existe avec cet email. Cliquez sur « Créer mon compte » : c\'est gratuit et immédiat.', actions: [versInscription] };
+  if (code === 'invalid_credentials' || code === 'auth/wrong-password' || code === 'auth/user-not-found' || /invalid login credentials/i.test(texte))
+    return { texte: 'Email ou mot de passe incorrect. Vérifiez les deux (attention aux majuscules). Vous n\'avez pas encore de compte ? Cliquez sur « Créer mon compte avec cet email ».', actions: [versInscription, versOubli] };
+  if (code === 'compte_existe' || code === 'user_already_exists' || code === 'email_exists' || code === 'auth/email-already-in-use')
+    return { texte: 'Vous avez déjà un compte avec cet email. Connectez-vous avec votre mot de passe. Vous l\'avez oublié ? Cliquez sur « Mot de passe oublié ».', actions: [versConnexion, versOubli] };
+  if (code === 'mot_de_passe_court' || code === 'mot_de_passe_faible' || code === 'weak_password' || code === 'auth/weak-password')
+    return { texte: 'Mot de passe trop simple : au moins 8 caractères, avec des lettres et des chiffres.', actions: [] };
+  if (code === 'email_invalide' || code === 'email_address_invalid' || code === 'validation_failed')
+    return { texte: 'Cette adresse email n\'est pas acceptée. Vérifiez-la (exemple : kossi@gmail.com).', actions: [] };
+  if (code === 'email_not_confirmed')
+    return { texte: 'Votre compte n\'était pas encore activé. Cliquez sur « Créer mon compte avec cet email » et tapez un mot de passe : il sera activé tout de suite.', actions: [versInscription] };
+  if (code === 'confirmation')
+    return { texte: 'Compte créé. Ouvrez l\'email que nous venons de vous envoyer (regardez aussi dans « Spam ») et cliquez sur le lien, puis revenez ici et cliquez sur « J\'ai déjà un compte ».', actions: [versConnexion] };
+  if (code === 'over_email_send_rate_limit' || /email rate limit/i.test(texte))
+    return { texte: 'Trop d\'emails envoyés en peu de temps. Attendez une heure avant de redemander un lien. ' + AIDE_WHATSAPP, actions: [versConnexion] };
+  if (code === 'trop_de_demandes' || code === 'over_request_rate_limit' || statut === 429 || /rate limit/i.test(texte))
+    return { texte: 'Trop d\'essais en peu de temps. Attendez 5 minutes puis réessayez. ' + AIDE_WHATSAPP, actions: [] };
+  if (code === 'delai')
+    return { texte: 'Le serveur met trop de temps à répondre (connexion internet lente ou coupée). Vérifiez votre connexion puis cliquez à nouveau sur le bouton.', actions: [] };
+  if (code === 'mode_local')
+    return { texte: 'En mode démonstration, le mot de passe ne peut pas être réinitialisé. Créez un compte avec une autre adresse email.', actions: [versInscription] };
+  if (/failed to fetch|networkerror|load failed|network/i.test(texte))
+    return { texte: 'Impossible de joindre le serveur. Vérifiez votre connexion internet puis cliquez à nouveau sur le bouton.', actions: [] };
+  return { texte: 'La connexion n\'a pas abouti. Réessayez dans un instant. ' + AIDE_WHATSAPP, actions: [] };
 }
+// Ancien nom conservé (tests et autres pages)
+function traduireErreurAuth(err) { return expliquerErreurAuth(err, AUTH.mode, '').texte; }
 
 function motDePasseOublie() {
-  var email = document.getElementById('auth-email').value.trim();
-  var msg = document.getElementById('auth-message');
-  if (!email) { msg.textContent = 'Saisissez d\'abord votre adresse email.'; return; }
-  reinitialiserMotDePasse(email).then(function () { msg.textContent = '📧 Un email de réinitialisation a été envoyé (vérifiez vos spams).'; })
-    .catch(function (e) { msg.textContent = e.message; });
+  if (AUTH.enCours) return;
+  var email = (elAuth('oubli-email').value || '').trim().toLowerCase();
+  if (!emailCorrect(email)) { messageAuth('Tapez l\'adresse email de votre compte (exemple : kossi@gmail.com).'); elAuth('oubli-email').focus(); return; }
+  occuperAuth(true);
+  messageAuth('⏳ Envoi du lien…', 'info');
+  reinitialiserMotDePasse(email).then(function () {
+    messageAuth('Si un compte existe avec ' + email + ', un lien vient d\'être envoyé. Ouvrez l\'email (regardez aussi dans « Spam »), cliquez sur le lien, puis choisissez votre nouveau mot de passe.', 'ok',
+      [{ libelle: '← Retour à la connexion', action: function () { choisirModeAuth('connexion'); elAuth('auth-email').value = email; } }]);
+  }).catch(function (e) {
+    var m = expliquerErreurAuth(e, 'oubli', email);
+    m.actions = (m.actions || []).concat([{ libelle: '← Retour à la connexion', action: function () { choisirModeAuth('connexion'); } }]);
+    messageAuth(m.texte, 'erreur', m.actions);
+  }).then(function () { occuperAuth(false); });
 }
+
+// Lien « mot de passe oublié » ouvert : formulaire du nouveau mot de passe
 function demanderNouveauMotDePasse() {
-  var mdp = prompt('Choisissez un nouveau mot de passe (8 caractères minimum) :');
-  if (!mdp || mdp.length < 8) { alert('Mot de passe non modifié (8 caractères minimum).'); return; }
-  changerMotDePasse(mdp).then(function () { alert('✅ Mot de passe modifié.'); afficherTableauDeBord('accueil'); })
-    .catch(function (e) { alert('Erreur : ' + e.message); });
+  afficherEcranAuth();
+  AUTH.recuperation = true;
+  ['form-auth', 'form-oubli', 'auth-onglets', 'lien-oubli'].forEach(function (id) { if (elAuth(id)) elAuth(id).hidden = true; });
+  elAuth('form-nouveau-mdp').hidden = false;
+  messageAuth('Choisissez votre nouveau mot de passe (8 caractères minimum).', 'info');
+  elAuth('nouveau-mdp').focus();
+}
+function enregistrerNouveauMotDePasse() {
+  if (AUTH.enCours) return;
+  var mdp = elAuth('nouveau-mdp').value;
+  if (!mdp || mdp.length < 8) { messageAuth('Mot de passe trop court : au moins 8 caractères.'); return; }
+  occuperAuth(true);
+  changerMotDePasse(mdp).then(function () {
+    AUTH.recuperation = false;
+    elAuth('nouveau-mdp').value = '';
+    messageAuth('');
+    afficherTableauDeBord('accueil');
+  }).catch(function (e) {
+    messageAuth(expliquerErreurAuth(e, 'nouveau', '').texte + ' Si le lien est trop ancien, redemandez-en un.', 'erreur',
+      [{ libelle: 'Redemander un lien', action: function () { choisirModeAuth('oubli'); } }]);
+  }).then(function () { occuperAuth(false); });
 }
 
 function deconnexion() {
-  sauvegardeAuto('deconnexion').finally(function () {
-    seDeconnecter().then(function () { ETAT.projetId = null; history.replaceState({ ecran: 'auth' }, ''); afficherEcranAuth(); });
-  });
+  var fin = function () {
+    seDeconnecter().then(function () { ETAT.projetId = null; history.replaceState({ ecran: 'auth' }, ''); choisirModeAuth('connexion'); afficherEcranAuth(); });
+  };
+  if (ETAT.projetId && document.getElementById('ecran-wizard').style.display !== 'none') sauvegardeAuto('deconnexion').then(fin, fin); else fin();
 }
 
 // ================================================================
@@ -213,17 +337,20 @@ function ouvrirProjet(projetId) {
     ETAT.heureLever = C.JOUR_DEBUT; ETAT.heureCoucher = C.JOUR_FIN;   // anciens projets : horaires du système
     ETAT.projetId = p.id; ETAT.projetNom = p.nom_projet; ETAT.projetReference = p.reference; ETAT.typeModule = p.type_module;
     if (!ETAT.choixManuel) ETAT.choixManuel = { panneau: false, onduleur: false, batterie: false };
-    (ETAT.equipements || []).forEach(function (eq) { if (!eq.uid) eq.uid = nouvelUid(); if (!eq.heuresActives) eq.heuresActives = new Array(24).fill(false); });
+    (ETAT.equipements || []).forEach(function (eq) { if (!eq.uid) eq.uid = nouvelUid(); });   // heures manquantes : proposées à l'étape 2
     ETAT.etapeMax = Math.max(ETAT.etapeMax || 1, etape);
     ouvrirWizard(p.type_module, etape);
   }).catch(function (e) { alert(e.message); });
 }
 
 function ouvrirWizard(typeModule, etapeDepart) {
-  ['ecran-auth', 'ecran-dashboard'].forEach(function (id) { document.getElementById(id).style.display = 'none'; });
+  afficherEspaceConnecte(true);
+  document.getElementById('ecran-dashboard').style.display = 'none';
   document.getElementById('ecran-wizard').style.display = 'block';
   ETAT.typeModule = typeModule || ETAT.typeModule || TYPE_MODULE_PAGE;
   document.getElementById('titre-wizard').textContent = ETAT.projetNom + ' — ' + ETAT.typeModule;
+  document.getElementById('menu-projet-nom').textContent = ETAT.projetNom || '';
+  document.querySelectorAll('.tdb-onglet[data-section]').forEach(function (o) { o.classList.remove('actif'); o.removeAttribute('aria-current'); });
   var ref = document.getElementById('reference-projet');
   if (ref) ref.textContent = ETAT.projetReference ? 'Réf. ' + ETAT.projetReference : '';
   creerChampVille('ville-container');
@@ -426,6 +553,9 @@ function allerEtape(n, opts) {
       stepEl.setAttribute('aria-current', i === n ? 'step' : 'false');
     }
   }
+  var lib = document.getElementById('etape-libelle');
+  var etapeEl = document.querySelector('.w-step[data-step="' + n + '"]');
+  if (lib) lib.textContent = 'Étape ' + n + ' sur ' + NB_ETAPES + (etapeEl ? ' — ' + etapeEl.textContent.replace(/^\s*\d+\s*/, '') : '');
   if (n === 1) rafraichirApercusHeures();
   if (n === 2) construireBande24h();
   if (n === 3) construireTableauPanneaux();
@@ -434,8 +564,7 @@ function allerEtape(n, opts) {
   if (n === 6) afficherEtape6();
   if (!opts.sansHistorique) history.pushState({ ecran: 'wizard', projetId: ETAT.projetId, etape: n }, '');
   sauvegardeAuto('étape ' + n);   // « Suivant » / « Retour » = enregistrement
-  var p = document.getElementById('panel-' + n);
-  if (p) window.scrollTo({ top: p.offsetTop - 20, behavior: 'smooth' });
+  window.scrollTo({ top: 0, behavior: 'smooth' });   // haut de page : barre du projet + étape visibles
 }
 
 // Étapes cliquables
@@ -504,9 +633,8 @@ function construireBande24h() {
   }
 
   ETAT.equipements.forEach(function (eq, idx) {
-    var proposition = null;
-    if (!eq.heuresActives || eq.heuresActives.length !== 24) {
-      proposition = proposerCochage(eq.nom, eq.tempsDeclare, ETAT.typeModule || TYPE_MODULE_PAGE);
+    if (cochageAReproposer(eq)) {
+      var proposition = proposerCochage(eq.nom, eq.tempsDeclare, ETAT.typeModule || TYPE_MODULE_PAGE);
       eq.heuresActives = proposition ? proposition.heuresActives.slice() : new Array(24).fill(false);
       eq.cochageManuel = false;
       eq.profil = proposition ? proposition.profil : null;
@@ -544,6 +672,18 @@ function construireBande24h() {
     document.getElementById('predim-resultats').innerHTML = '';
     document.getElementById('nav-vers-3').style.display = 'none';
   }
+}
+
+// RÈGLE : aucun appareil ne reste sans heures cochées. Le cochage automatique
+// est (re)proposé quand les heures manquent, quand aucune case n'est cochée,
+// ou quand le nombre de cases ne correspond plus au temps saisi (sans avoir
+// été choisi à la main). Les choix faits à la main sont conservés.
+function cochageAReproposer(eq) {
+  var ha = eq.heuresActives;
+  if (!Array.isArray(ha) || ha.length !== 24) return true;
+  var n = ha.filter(Boolean).length;
+  if (n === 0) return true;
+  return !eq.cochageManuel && n !== parseInt(eq.tempsDeclare, 10);
 }
 
 function afficherNoteCochage(idx) {

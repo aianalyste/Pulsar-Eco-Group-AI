@@ -87,14 +87,15 @@ service cloud.firestore {
 Ouvrez `comptes.js`, remplacez les 6 valeurs en haut du fichier par les vôtres.
 
 ### F (optionnelle) — Lecture de fiche technique par photo
-Nécessite en plus une clé API Anthropic + déploiement de la Cloud Function
+Ancienne méthode Firebase. Les pages actuelles utilisent la fonction Supabase « lire-fiche » avec la clé Gemini (voir CONFIGURATION.md).
+Nécessite une clé Gemini (https://aistudio.google.com/apikey) + déploiement de la Cloud Function
 (`functions/index.js`). Détail complet :
 ```bash
 npm install -g firebase-tools
 firebase login
 firebase init functions   # dans le dossier du projet, ne pas écraser functions/index.js
 cd functions
-firebase functions:config:set anthropic.key="VOTRE_CLE_API"
+firebase functions:config:set gemini.key="VOTRE_CLE_GEMINI"
 firebase deploy --only functions
 ```
 Sans cette étape, "+ Nouveau" reste utilisable en saisie manuelle uniquement.

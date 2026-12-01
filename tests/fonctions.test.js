@@ -121,3 +121,19 @@ test('Irradiation API : maximum, moyenne et mois le plus faible ; valeurs manqua
   assert.throws(() => analyserReponsePower(incomplet), /incomplètes/);
   assert.throws(() => analyserReponsePower({}), /inattendue/);
 });
+
+test('Cochage : pour TOUT appareil (connu, inconnu, vide, bizarre) et toute durée 1–24 h, exactement la durée est cochée', () => {
+  const { proposerCochage: pc } = require(path.join(R, 'cochage.js'));
+  const noms = ['', 'Machine XYZ-3000', 'Bidule', 'Zzz', '???', 'Réfrigérateur', 'Congélateur coffre', 'Wi-Fi', 'Lampe terrasse', 'Fer à repasser', 'Télé salon',
+    'Climatiseur 1.5 CV', 'Pompe immergée', 'Imprimante 3D', 'Moulin à maïs', 'Caméra H24', 'Ordinateur', 'ÉQUIPEMENT SPÉCIAL N°7', '12345', 'chauffe-eau'];
+  for (const module of ['Ménage', 'Entreprise & Institution', 'Agricole', 'Inconnu']) {
+    for (const nom of noms) {
+      for (let n = 1; n <= 24; n++) {
+        const p = pc(nom, n, module);
+        assert.ok(p, `${nom} ${n} h`);
+        assert.equal(p.heuresActives.filter(Boolean).length, n, `${module} / « ${nom} » / ${n} h`);
+        assert.equal(p.heures.length, n);
+      }
+    }
+  }
+});

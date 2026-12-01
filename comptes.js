@@ -36,7 +36,10 @@ function cleRenseignee(v) { return v && v.indexOf('A_REMPLACER') === -1; }
 function initBackend() {
   if (cleRenseignee(SUPABASE_URL) && cleRenseignee(SUPABASE_ANON_KEY) && window.supabase && window.supabase.createClient) {
     _sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+      // lock : verrou simple (sans « navigator.locks ») — évite le blocage de la
+      // connexion après plusieurs clics rapides, connu avec le verrou par défaut.
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true,
+        lock: function (nom, delai, fn) { return fn(); } }
     });
     _modeLocal = false;
   } else {
@@ -90,20 +93,63 @@ var _abonnesAuth = [];
 function notifierAuth() { _abonnesAuth.forEach(function (cb) { try { cb(_utilisateur); } catch (e) { console.error(e); } }); }
 
 // ================================================================
-//  AUTHENTIFICATION
+//  AUTHENTIFICATION — simple pour le client, sans blocage :
+//  - « Créer mon compte » : compte créé ET activé tout de suite par la
+//    fonction serveur « creer-compte » (aucun email à ouvrir) ;
+//  - ancien compte resté « non confirmé » : activé automatiquement ;
+//  - chaque appel est limité à 20 s : l'écran ne reste jamais bloqué.
 // ================================================================
+var DELAI_AUTH_MS = 20000;
+
+function avecDelai(promesse, ms) {
+  return new Promise(function (ok, ko) {
+    var t = setTimeout(function () { var e = new Error('delai'); e.code = 'delai'; ko(e); }, ms || DELAI_AUTH_MS);
+    Promise.resolve(promesse).then(function (v) { clearTimeout(t); ok(v); }, function (e) { clearTimeout(t); ko(e); });
+  });
+}
+
+function erreurCode(code, message) { var e = new Error(message || code); e.code = code; return e; }
+
+// Appel de la fonction serveur « creer-compte » -> { statut, corps } (statut 0 = injoignable)
+function appelerCreerCompte(email, motDePasse) {
+  return avecDelai(fetch(SUPABASE_URL + '/functions/v1/creer-compte', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_ANON_KEY, 'Authorization': 'Bearer ' + SUPABASE_ANON_KEY },
+    body: JSON.stringify({ email: email, motDePasse: motDePasse })
+  })).then(function (r) {
+    return r.json().catch(function () { return {}; }).then(function (j) { return { statut: r.status, corps: j }; });
+  }, function (e) { return { statut: 0, corps: {}, erreur: e }; });
+}
+
+// Ancien mode (si la fonction serveur n'est pas encore déployée)
+function inscriptionClassique(email, motDePasse) {
+  return avecDelai(_sb.auth.signUp({ email: email, password: motDePasse, options: { emailRedirectTo: window.location.href.split('#')[0] } }))
+    .then(function (r) {
+      if (r.error) throw r.error;
+      if (!r.data.session) throw erreurCode('confirmation');
+      _utilisateur = r.data.user; return r.data.user;
+    });
+}
+
+function connexionDirecte(email, motDePasse) {
+  return avecDelai(_sb.auth.signInWithPassword({ email: email, password: motDePasse })).then(function (r) {
+    if (r.error) throw r.error;
+    _utilisateur = r.data.user; return r.data.user;
+  });
+}
+
 function creerCompte(email, motDePasse) {
+  email = String(email || '').trim().toLowerCase();
   if (!_modeLocal) {
-    return _sb.auth.signUp({ email: email, password: motDePasse, options: { emailRedirectTo: window.location.href.split('#')[0] } })
-      .then(function (r) {
-        if (r.error) throw r.error;
-        if (!r.data.session) { var e = new Error('Compte créé : confirmez votre adresse via l\'e-mail reçu, puis connectez-vous.'); e.code = 'confirmation'; throw e; }
-        _utilisateur = r.data.user; return r.data.user;
-      });
+    return appelerCreerCompte(email, motDePasse).then(function (r) {
+      if (r.statut === 200 || r.statut === 201) return connexionDirecte(email, motDePasse);
+      if (r.statut === 0 || r.statut === 404) return inscriptionClassique(email, motDePasse);   // fonction absente
+      throw erreurCode(r.corps.code || ('http_' + r.statut), r.corps.erreur || r.corps.message);
+    });
   }
   var comptes = LOCAL.lire('pulsar_local_comptes', {});
-  if (comptes[email]) return Promise.reject({ code: 'auth/email-already-in-use' });
-  if (!motDePasse || motDePasse.length < 8) return Promise.reject({ code: 'auth/weak-password' });
+  if (comptes[email]) return Promise.reject(erreurCode('compte_existe'));
+  if (!motDePasse || motDePasse.length < 8) return Promise.reject(erreurCode('mot_de_passe_court'));
   return LOCAL.hacher(motDePasse).then(function (h) {
     comptes[email] = { id: LOCAL.uuid(), email: email, mdp: h };
     LOCAL.ecrire('pulsar_local_comptes', comptes);
@@ -112,16 +158,23 @@ function creerCompte(email, motDePasse) {
 }
 
 function seConnecter(email, motDePasse) {
+  email = String(email || '').trim().toLowerCase();
   if (!_modeLocal) {
-    return _sb.auth.signInWithPassword({ email: email, password: motDePasse }).then(function (r) {
-      if (r.error) throw r.error;
-      _utilisateur = r.data.user; return r.data.user;
+    return connexionDirecte(email, motDePasse).catch(function (e) {
+      // Compte créé avec l'ancien système et jamais confirmé : on l'active, puis on reconnecte
+      if (e && (e.code === 'email_not_confirmed' || /email not confirmed/i.test(e.message || ''))) {
+        return appelerCreerCompte(email, motDePasse).then(function (r) {
+          if (r.statut === 200 || r.statut === 201) return connexionDirecte(email, motDePasse);
+          throw e;
+        });
+      }
+      throw e;
     });
   }
   var c = LOCAL.lire('pulsar_local_comptes', {})[email];
-  if (!c) return Promise.reject({ code: 'auth/user-not-found' });
+  if (!c) return Promise.reject(erreurCode('compte_inconnu'));
   return LOCAL.hacher(motDePasse).then(function (h) {
-    if (h !== c.mdp) throw { code: 'auth/wrong-password' };
+    if (h !== c.mdp) throw erreurCode('invalid_credentials');
     _utilisateur = { id: c.id, email: c.email };
     LOCAL.ecrire('pulsar_local_session', _utilisateur);
     notifierAuth();
@@ -130,17 +183,18 @@ function seConnecter(email, motDePasse) {
 }
 
 function reinitialiserMotDePasse(email) {
-  if (_modeLocal) return Promise.reject(new Error('Réinitialisation indisponible en mode démonstration local.'));
-  return _sb.auth.resetPasswordForEmail(email, { redirectTo: window.location.href.split('#')[0] }).then(function (r) { if (r.error) throw r.error; });
+  if (_modeLocal) return Promise.reject(erreurCode('mode_local'));
+  return avecDelai(_sb.auth.resetPasswordForEmail(String(email).trim().toLowerCase(), { redirectTo: window.location.href.split('#')[0].split('?')[0] }))
+    .then(function (r) { if (r.error) throw r.error; });
 }
 function changerMotDePasse(nouveau) {
-  if (_modeLocal) return Promise.reject(new Error('Indisponible en mode local.'));
-  return _sb.auth.updateUser({ password: nouveau }).then(function (r) { if (r.error) throw r.error; });
+  if (_modeLocal) return Promise.reject(erreurCode('mode_local'));
+  return avecDelai(_sb.auth.updateUser({ password: nouveau })).then(function (r) { if (r.error) throw r.error; });
 }
 
 function seDeconnecter() {
   _utilisateur = null;
-  if (!_modeLocal) return _sb.auth.signOut();
+  if (!_modeLocal) return avecDelai(_sb.auth.signOut(), 8000).catch(function () { /* session locale effacée quand même */ });
   localStorage.removeItem('pulsar_local_session');
   notifierAuth();
   return Promise.resolve();
@@ -152,8 +206,11 @@ function surChangementAuth(callback) {
   if (!_modeLocal && _sb) {
     _sb.auth.onAuthStateChange(function (evenement, session) {
       _utilisateur = session ? session.user : null;
-      if (evenement === 'PASSWORD_RECOVERY' && typeof demanderNouveauMotDePasse === 'function') { demanderNouveauMotDePasse(); return; }
-      if (evenement === 'INITIAL_SESSION' || evenement === 'SIGNED_IN' || evenement === 'SIGNED_OUT') callback(_utilisateur);
+      // Différé : ne jamais appeler Supabase depuis l'intérieur de ce rappel (risque de blocage)
+      setTimeout(function () {
+        if (evenement === 'PASSWORD_RECOVERY' && typeof demanderNouveauMotDePasse === 'function') { demanderNouveauMotDePasse(); return; }
+        if (evenement === 'INITIAL_SESSION' || evenement === 'SIGNED_IN' || evenement === 'SIGNED_OUT') callback(_utilisateur, evenement);
+      }, 0);
     });
     return;
   }

@@ -19,7 +19,8 @@ const MOTIFS = [
   { nom: 'Clé privée', re: /-----BEGIN [A-Z ]*PRIVATE KEY-----/ },
   { nom: 'Jeton GitHub', re: /\bgh[pousr]_[A-Za-z0-9]{30,}/ },
   { nom: 'Clé de service Supabase / JWT service_role', re: /service_role[^\n]{0,40}eyJ[A-Za-z0-9_-]{20,}/ },
-  { nom: 'Mot de passe en clair', re: /(password|mot_?de_?passe|mdp)\s*[:=]\s*['"][^'"\s]{6,}['"]/i }
+  { nom: 'Clé API Google (Gemini / Firebase)', re: /\bAIza[0-9A-Za-z_-]{35}\b/ },
+  { nom: 'Mot de passe en clair', re: /(password|mot_?de_?passe|mdp)\s*[:=]\s*['"][^'"\s]{6,}['"]/i, horsTests: true }
 ];
 const EXTENSIONS = /\.(js|mjs|cjs|ts|html|css|md|json|yml|yaml|toml|env|txt|sql|sh)$/i;
 
@@ -38,7 +39,10 @@ test('Aucun secret dans les fichiers du dépôt', () => {
     .forEach((f) => {
       const txt = fs.readFileSync(path.join(RACINE, f), 'utf8');
       txt.split('\n').forEach((ligne, i) => {
-        MOTIFS.forEach((m) => { if (m.re.test(ligne)) trouves.push(f + ':' + (i + 1) + ' — ' + m.nom); });
+        MOTIFS.forEach((m) => {
+          if (m.horsTests && f.startsWith('tests/')) return;   // comptes fictifs des tests automatiques
+          if (m.re.test(ligne)) trouves.push(f + ':' + (i + 1) + ' — ' + m.nom);
+        });
       });
     });
   assert.deepEqual(trouves, [], 'Secrets détectés :\n' + trouves.join('\n'));

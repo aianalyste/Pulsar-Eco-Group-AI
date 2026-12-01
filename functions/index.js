@@ -1,18 +1,15 @@
 // ================================================================
 //  PULSAR ECO GROUP — CLOUD FUNCTION : LECTURE DE FICHE TECHNIQUE (point 4)
-//  À déployer sur Firebase Functions. Reçoit une image en base64,
-//  appelle l'API Claude (vision) pour extraire les caractéristiques
-//  techniques, renvoie un JSON structuré prêt à remplir le formulaire.
+//  ANCIENNE VERSION (pages v11 uniquement). Les pages actuelles utilisent
+//  la fonction Supabase « lire-fiche » (supabase/functions/lire-fiche).
+//  Reçoit une image en base64, appelle Google Gemini (vision) pour
+//  extraire les caractéristiques, renvoie un JSON prêt à remplir.
 //
-//  ⚠️ CONFIGURATION REQUISE :
-//  1. Créer une clé API sur https://console.anthropic.com
-//  2. Dans le dossier functions/ :  firebase functions:config:set anthropic.key="VOTRE_CLE"
-//     (ou variable d'environnement ANTHROPIC_API_KEY selon votre version de Firebase Functions)
+//  ⚠️ CONFIGURATION (seulement si vous utilisez encore Firebase) :
+//  1. Créer une clé sur https://aistudio.google.com/apikey
+//  2. Dans le dossier functions/ :  firebase functions:config:set gemini.key="VOTRE_CLE_GEMINI"
+//     (ou variable d'environnement GEMINI_API_KEY)
 //  3. Déployer :  firebase deploy --only functions
-//
-//  Coût : chaque lecture de fiche technique consomme un petit appel API
-//  Claude (quelques centimes). Prévoyez un budget selon le volume de
-//  clients qui utiliseront "+ Nouveau" avec photo.
 // ================================================================
 
 const functions = require("firebase-functions");
@@ -36,30 +33,24 @@ exports.lireFicheTechnique = functions.https.onCall(async (data, context) => {
     throw new functions.https.HttpsError('invalid-argument', 'Image ou catégorie manquante (panneau|batterie|onduleur).');
   }
 
-  const apiKey = functions.config().anthropic ? functions.config().anthropic.key : process.env.ANTHROPIC_API_KEY;
+  const cfg = functions.config();
+  const apiKey = (cfg.gemini && cfg.gemini.key) || process.env.GEMINI_API_KEY;
   if (!apiKey) {
-    throw new functions.https.HttpsError('failed-precondition', 'Clé API Anthropic non configurée côté serveur.');
+    throw new functions.https.HttpsError('failed-precondition', 'Clé Gemini non configurée côté serveur.');
   }
 
   const mediaType = imageBase64.startsWith('/9j/') ? 'image/jpeg' : 'image/png';
+  const modele = process.env.GEMINI_MODEL || 'gemini-flash-latest';
 
-  const response = await fetch('https://api.anthropic.com/v1/messages', {
+  const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + modele + ':generateContent', {
     method: 'POST',
-    headers: {
-      'x-api-key': apiKey,
-      'anthropic-version': '2023-06-01',
-      'content-type': 'application/json'
-    },
+    headers: { 'x-goog-api-key': apiKey, 'content-type': 'application/json' },
     body: JSON.stringify({
-      model: 'claude-sonnet-4-6',
-      max_tokens: 500,
-      messages: [{
-        role: 'user',
-        content: [
-          { type: 'image', source: { type: 'base64', media_type: mediaType, data: imageBase64 } },
-          { type: 'text', text: PROMPTS[categorie] }
-        ]
-      }]
+      contents: [{ role: 'user', parts: [
+        { inlineData: { mimeType: mediaType, data: imageBase64 } },
+        { text: PROMPTS[categorie] }
+      ] }],
+      generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 4096, temperature: 0.1 }
     })
   });
 
@@ -69,7 +60,8 @@ exports.lireFicheTechnique = functions.https.onCall(async (data, context) => {
   }
 
   const result = await response.json();
-  const texte = (result.content || []).map(b => b.text || '').join('').trim();
+  const parts = (result.candidates && result.candidates[0] && result.candidates[0].content && result.candidates[0].content.parts) || [];
+  const texte = parts.filter(p => !p.thought).map(p => p.text || '').join('').trim();
 
   try {
     const cleaned = texte.replace(/```json|```/g, '').trim();

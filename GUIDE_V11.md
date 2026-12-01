@@ -113,7 +113,7 @@ var firebaseConfig = {
 ## Configuration de la lecture de fiche technique par photo (optionnelle mais demandée)
 
 Ceci nécessite de **déployer une fonction serveur** (le navigateur ne
-peut pas appeler l'API Claude directement sans exposer votre clé à
+peut pas appeler l'API Gemini directement sans exposer votre clé à
 tout le monde — c'est pour ça qu'il faut ce détour).
 
 ### Étape A — Installer les outils Firebase (une seule fois)
@@ -132,15 +132,15 @@ firebase init functions
 - Langage : JavaScript
 - **Ne remplacez pas** les fichiers `functions/index.js` et `functions/package.json` déjà fournis quand on vous le demande
 
-### Étape C — Obtenir une clé API Anthropic
-1. Allez sur **https://console.anthropic.com**
-2. Créez une clé API (section "API Keys")
+### Étape C — Obtenir une clé API Gemini
+1. Allez sur **https://aistudio.google.com/apikey**
+2. Cliquez « Create API key »
 3. Prévoyez un petit budget — chaque lecture de photo coûte quelques centimes
 
 ### Étape D — Configurer la clé côté serveur (jamais dans le code du site)
 ```bash
 cd functions
-firebase functions:config:set anthropic.key="VOTRE_CLE_API"
+firebase functions:config:set gemini.key="VOTRE_CLE_GEMINI"
 ```
 
 ### Étape E — Déployer

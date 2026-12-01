@@ -34,64 +34,117 @@
 <!-- ============ AUTHENTIFICATION ============ -->
 <div id="ecran-auth" style="display:none;">
   <div class="auth-box">
-    <h2 style="text-align:center;color:#0d2244;">Agricole</h2>
-    <p class="w-hint" style="text-align:center;">Connectez-vous ou créez un compte pour accéder à vos projets.</p>
+    <div class="auth-entete">
+      <h2>Agricole</h2>
+      <p>Votre espace de dimensionnement solaire Pulsar Eco Group</p>
+    </div>
     <p id="bandeau-mode-local" class="bandeau-local" style="display:none;">Mode démonstration : les comptes et projets restent dans ce navigateur tant que Supabase n'est pas configuré.</p>
-    <input type="email" id="auth-email" placeholder="Adresse email" autocomplete="email">
-    <input type="password" id="auth-mdp" placeholder="Mot de passe (8 caractères min.)" autocomplete="current-password">
-    <button class="auth-btn-primary" type="button" onclick="soumettreAuth('connexion')">Se connecter</button>
-    <button class="auth-btn-secondary" type="button" onclick="soumettreAuth('inscription')">Créer un compte</button>
-    <p style="text-align:center;margin:8px 0 0;"><a href="#" onclick="motDePasseOublie();return false;" class="lien-discret">Mot de passe oublié ?</a></p>
-    <div class="auth-message" id="auth-message" role="alert"></div>
+    <div class="auth-onglets" id="auth-onglets" role="tablist" aria-label="Connexion ou création de compte">
+      <button type="button" role="tab" id="onglet-connexion" class="auth-onglet actif" aria-selected="true" onclick="choisirModeAuth('connexion')">J'ai déjà un compte</button>
+      <button type="button" role="tab" id="onglet-inscription" class="auth-onglet" aria-selected="false" onclick="choisirModeAuth('inscription')">Créer mon compte</button>
+    </div>
+    <form id="form-auth" class="auth-form" onsubmit="event.preventDefault(); soumettreAuth();" novalidate>
+      <p class="auth-aide-mode" id="auth-aide-mode">Tapez l'email et le mot de passe choisis lors de la création de votre compte.</p>
+      <label for="auth-email">Adresse email</label>
+      <input type="email" id="auth-email" placeholder="exemple : kossi@gmail.com" autocomplete="email" inputmode="email">
+      <label for="auth-mdp">Mot de passe</label>
+      <div class="auth-mdp-zone">
+        <input type="password" id="auth-mdp" placeholder="8 caractères minimum" autocomplete="current-password">
+        <button type="button" class="auth-voir" onclick="voirMotDePasse('auth-mdp')" aria-label="Afficher ou masquer le mot de passe">👁</button>
+      </div>
+      <button class="auth-btn-primary" id="auth-bouton" type="submit">Se connecter</button>
+    </form>
+    <form id="form-oubli" class="auth-form" hidden onsubmit="event.preventDefault(); motDePasseOublie();" novalidate>
+      <h3>Mot de passe oublié</h3>
+      <p class="auth-aide-mode">Tapez l'email de votre compte : vous recevrez un lien pour choisir un nouveau mot de passe.</p>
+      <label for="oubli-email">Adresse email</label>
+      <input type="email" id="oubli-email" placeholder="exemple : kossi@gmail.com" autocomplete="email" inputmode="email">
+      <button class="auth-btn-primary" id="oubli-bouton" type="submit">Recevoir le lien</button>
+      <button type="button" class="lien-discret auth-retour" onclick="choisirModeAuth('connexion')">← Retour à la connexion</button>
+    </form>
+    <form id="form-nouveau-mdp" class="auth-form" hidden onsubmit="event.preventDefault(); enregistrerNouveauMotDePasse();" novalidate>
+      <h3>Nouveau mot de passe</h3>
+      <label for="nouveau-mdp">Nouveau mot de passe</label>
+      <div class="auth-mdp-zone">
+        <input type="password" id="nouveau-mdp" placeholder="8 caractères minimum" autocomplete="new-password">
+        <button type="button" class="auth-voir" onclick="voirMotDePasse('nouveau-mdp')" aria-label="Afficher ou masquer le mot de passe">👁</button>
+      </div>
+      <button class="auth-btn-primary" id="nouveau-mdp-bouton" type="submit">Enregistrer et entrer</button>
+    </form>
+    <div class="auth-message" id="auth-message" role="alert" aria-live="polite"></div>
+    <p class="auth-liens"><button type="button" class="lien-discret" id="lien-oubli" onclick="afficherOubli()">Mot de passe oublié ?</button></p>
+    <p class="auth-aide">Besoin d'aide ? WhatsApp <a href="https://wa.me/22892196727" target="_blank" rel="noopener">+228 92 19 67 27</a></p>
   </div>
 </div>
 
+<!-- ============ MENU LATÉRAL FIXE (après connexion) ============ -->
+<aside id="menu-lateral" class="menu-lateral" style="display:none;" aria-label="Menu">
+  <div class="menu-marque">
+    <img src="images/Pulsar Icon.jpeg" alt="Pulsar Eco Group">
+    <div><strong>Pulsar Eco Group</strong><span id="tdb-email" class="menu-email"></span></div>
+  </div>
+  <nav class="menu-bloc" aria-label="Espace client">
+    <p class="menu-titre">Espace client</p>
+    <button type="button" class="menu-carte tdb-onglet" data-section="accueil" onclick="allerSection('accueil')"><span class="menu-ico" aria-hidden="true">🏠</span><span>Tableau de bord</span></button>
+    <button type="button" class="menu-carte tdb-onglet" data-section="nouveau" onclick="allerSection('nouveau')"><span class="menu-ico" aria-hidden="true">➕</span><span>Nouveau projet</span></button>
+    <button type="button" class="menu-carte tdb-onglet" data-section="projets" onclick="allerSection('projets')"><span class="menu-ico" aria-hidden="true">📁</span><span>Mes projets</span></button>
+    <button type="button" class="menu-carte tdb-onglet" data-section="historique" onclick="allerSection('historique')"><span class="menu-ico" aria-hidden="true">🕘</span><span>Historique</span></button>
+    <button type="button" class="menu-carte tdb-onglet" data-section="statistiques" onclick="allerSection('statistiques')"><span class="menu-ico" aria-hidden="true">📊</span><span>Statistiques</span></button>
+  </nav>
+  <nav class="menu-bloc" id="menu-projet" aria-label="Étapes du projet" style="display:none;">
+    <p class="menu-titre">Projet en cours</p>
+    <div class="menu-projet-nom"><strong id="menu-projet-nom"></strong><span id="reference-projet" class="badge-ref"></span></div>
+    <div class="wizard-steps menu-etapes">
+      <div class="w-step menu-carte" data-step="1"><span class="menu-num">1</span><span>Ville &amp; Appareils</span></div>
+      <div class="w-step menu-carte" data-step="2"><span class="menu-num">2</span><span>Heures d'utilisation</span></div>
+      <div class="w-step menu-carte" data-step="3"><span class="menu-num">3</span><span>Panneaux</span></div>
+      <div class="w-step menu-carte" data-step="4"><span class="menu-num">4</span><span>Onduleurs</span></div>
+      <div class="w-step menu-carte" data-step="5"><span class="menu-num">5</span><span>Batteries</span></div>
+      <div class="w-step menu-carte" data-step="6"><span class="menu-num">6</span><span>Validation</span></div>
+    </div>
+  </nav>
+  <div class="menu-bloc menu-bas">
+    <button type="button" class="menu-carte" id="menu-assistant" onclick="basculerAssistant()"><span class="menu-ico" aria-hidden="true">🤖</span><span>Assistant IA</span></button>
+    <button type="button" class="menu-carte menu-deconnexion" onclick="deconnexion()"><span class="menu-ico" aria-hidden="true">⎋</span><span>Déconnexion</span></button>
+  </div>
+</aside>
+
 <!-- ============ TABLEAU DE BORD ============ -->
-<div id="ecran-dashboard" class="tdb" style="display:none;">
-  <div class="tdb-entete">
-    <div><h2>Tableau de bord</h2><span class="w-hint" id="tdb-email"></span></div>
-    <button class="w-btn-back" type="button" onclick="deconnexion()">Déconnexion</button>
+<div id="ecran-dashboard" class="tdb app-page" style="display:none;">
+  <div class="page-entete">
+    <div><h2 id="tdb-titre">Tableau de bord</h2><p class="page-sous-titre" id="tdb-sous-titre">Vue d'ensemble de vos projets solaires</p></div>
   </div>
   <p id="bandeau-mode-local-tdb" class="bandeau-local" style="display:none;">Mode démonstration local : vos projets sont enregistrés dans ce navigateur. Renseignez les clés Supabase dans comptes.js pour les enregistrer sur le serveur.</p>
-  <nav class="tdb-onglets" aria-label="Menu du tableau de bord">
-    <button type="button" class="tdb-onglet" data-section="accueil" onclick="afficherTableauDeBord('accueil')">🏠 Accueil</button>
-    <button type="button" class="tdb-onglet" data-section="nouveau" onclick="afficherTableauDeBord('nouveau')">➕ Créer un nouveau projet</button>
-    <button type="button" class="tdb-onglet" data-section="projets" onclick="afficherTableauDeBord('projets')">📁 Mes projets</button>
-    <button type="button" class="tdb-onglet" data-section="historique" onclick="afficherTableauDeBord('historique')">🕘 Historique</button>
-    <button type="button" class="tdb-onglet" data-section="statistiques" onclick="afficherTableauDeBord('statistiques')">📊 Statistiques</button>
-  </nav>
 
   <section id="tdb-accueil" class="tdb-section">
-    <div class="tdb-cartes">
-      <button type="button" class="tdb-carte" onclick="document.getElementById('nouveau-projet-nom').focus()"><span>➕</span>Créer un nouveau projet</button>
-      <button type="button" class="tdb-carte" onclick="afficherTableauDeBord('projets')"><span>📁</span>Mes projets</button>
-      <button type="button" class="tdb-carte" onclick="afficherTableauDeBord('historique')"><span>🕘</span>Historique</button>
-      <button type="button" class="tdb-carte" onclick="afficherTableauDeBord('statistiques')"><span>📊</span>Statistiques</button>
-    </div>
     <div class="tdb-chiffres" id="tdb-chiffres"></div>
   </section>
 
-  <section id="tdb-nouveau" class="tdb-section">
+  <section id="tdb-nouveau" class="tdb-section carte">
     <h3>Créer un nouveau projet</h3>
     <div class="nouveau-projet-box">
-      <div style="flex:1;min-width:180px;">
-        <label for="nouveau-projet-nom" style="font-size:.8rem;font-weight:600;">Nom du projet</label>
+      <div class="champ-large">
+        <label for="nouveau-projet-nom">Nom du projet</label>
         <input type="text" id="nouveau-projet-nom" placeholder="Ex: Maison Kossi" maxlength="120" onkeydown="if(event.key==='Enter')creerNouveauProjet()">
       </div>
       <div>
-        <label for="nouveau-projet-type" style="font-size:.8rem;font-weight:600;">Type</label>
+        <label for="nouveau-projet-type">Type</label>
         <select id="nouveau-projet-type">
           <option>Ménage</option>
           <option>Entreprise & Institution</option>
           <option>Agricole</option>
         </select>
       </div>
-      <button class="valider-btn" style="width:auto;padding:11px 20px;" type="button" onclick="creerNouveauProjet()">+ Créer et commencer</button>
+      <button class="valider-btn" type="button" onclick="creerNouveauProjet()">+ Créer et commencer</button>
     </div>
+  </section>
+
+  <section id="tdb-recents-section" class="tdb-section carte">
+    <h3>Projets récents</h3>
     <div id="tdb-recents"></div>
   </section>
 
-  <section id="tdb-projets" class="tdb-section">
+  <section id="tdb-projets" class="tdb-section carte">
     <h3>Mes projets</h3>
     <div class="tdb-filtres">
       <input type="search" id="recherche-projets" placeholder="Rechercher (nom, référence, ville…)" oninput="afficherListeProjets()">
@@ -102,35 +155,26 @@
     <div id="liste-projets"></div>
   </section>
 
-  <section id="tdb-historique" class="tdb-section"><h3>Historique</h3><div id="historique-contenu"></div></section>
-  <section id="tdb-statistiques" class="tdb-section"><h3>Statistiques</h3><div id="stats-contenu"></div></section>
+  <section id="tdb-historique" class="tdb-section carte"><h3>Historique</h3><div id="historique-contenu"></div></section>
+  <section id="tdb-statistiques" class="tdb-section carte"><h3>Statistiques</h3><div id="stats-contenu"></div></section>
 </div>
 
 <!-- ============ ESPACE PROJET (6 étapes) ============ -->
-<div id="ecran-wizard" style="display:none;">
+<div id="ecran-wizard" class="app-page" style="display:none;">
 <form onsubmit="event.preventDefault();">
     <div class="projet-barre">
       <button type="button" class="w-btn-back" onclick="quitterVersTableauDeBord('projets')">← Tableau de bord</button>
-      <span id="reference-projet" class="badge-ref"></span>
+      <span class="etape-libelle" id="etape-libelle"></span>
       <span id="statut-sauvegarde" class="statut-sauvegarde" role="status" aria-live="polite"></span>
     </div>
     <h1 id="titre-wizard" data-type="Agricole">Agricole</h1>
-
-    <div class="wizard-steps">
-        <div class="w-step active" data-step="1">1. Ville &amp; Appareils</div>
-        <div class="w-step" data-step="2">2. Heures d'utilisation</div>
-        <div class="w-step" data-step="3">3. Panneaux</div>
-        <div class="w-step" data-step="4">4. Onduleurs</div>
-        <div class="w-step" data-step="5">5. Batteries</div>
-        <div class="w-step" data-step="6">6. Validation</div>
-    </div>
 
     <!-- ÉTAPE 1 -->
     <section class="w-panel" id="panel-1">
         <h3>Ville et irradiation</h3>
         <div id="ville-container"></div>
         <h3>Renseignement des appareils</h3>
-        <p class="w-hint">Indiquez vos équipements agricoles (pompe, éclairage, ventilation...) avec leur temps d'utilisation quotidien réel. Les heures convenables sont proposées automatiquement (colonne « Heures proposées »), modifiables à l'étape 2.</p>
+        <p class="w-hint" id="hint-appareils">Indiquez vos équipements agricoles (pompe, éclairage, ventilation...) avec leur temps d'utilisation quotidien réel. Les heures convenables sont proposées automatiquement (colonne « Heures proposées »), modifiables à l'étape 2.</p>
         <div class="import-barre">
           <label class="import-btn" for="fichier-excel">📥 Importer un fichier Excel</label>
           <input type="file" id="fichier-excel" accept=".xlsx,.xls,.csv" onchange="importerFichierExcel(this)" hidden>

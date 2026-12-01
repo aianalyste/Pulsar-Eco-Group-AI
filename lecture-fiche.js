@@ -2,7 +2,8 @@
 //  PULSAR ECO GROUP — LECTURE DE FICHE TECHNIQUE PAR PHOTO
 //  Bouton « Prendre photo » -> lecture IA côté serveur (fonction
 //  Supabase « lire-fiche ») -> remplissage automatique des champs.
-//  La clé de l'IA reste sur le serveur, jamais dans le navigateur.
+//  IA : Google Gemini (vision). La clé GEMINI_API_KEY reste dans les
+//  secrets Supabase, jamais dans le navigateur.
 // ================================================================
 
 function lireFicheParPhoto(fichierInput, categorie, callbackRemplissage, callbackErreur) {
@@ -18,16 +19,9 @@ function lireFicheParPhoto(fichierInput, categorie, callbackRemplissage, callbac
   var reader = new FileReader();
   reader.onload = function (e) {
     var base64 = e.target.result.split(',')[1];
-    var type = (fichier.type === 'image/png') ? 'image/png' : 'image/jpeg';
-    jetonSession().then(function (jeton) {
-      if (!jeton) throw new Error('Connectez-vous d\'abord');
-      return fetch(SUPABASE_URL + '/functions/v1/lire-fiche', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + jeton, 'apikey': SUPABASE_ANON_KEY },
-        body: JSON.stringify({ imageBase64: base64, mediaType: type, categorie: categorie })
-      });
-    })
-      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.erreur || ('HTTP ' + r.status)); return j; }); })
+    var type = (fichier.type === 'image/png' || fichier.type === 'image/webp') ? fichier.type : 'image/jpeg';
+    // appelFonction (assistant-ia.js) : session, en-têtes et messages d'erreur clairs
+    appelFonction('lire-fiche', { imageBase64: base64, mediaType: type, categorie: categorie })
       .then(function (j) { callbackRemplissage(j.donnees || {}); })
       .catch(function (err) { callbackErreur('Lecture impossible : ' + err.message + '. Remplissez les champs manuellement.'); });
   };

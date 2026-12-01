@@ -7,42 +7,78 @@
 
 var _projetsCache = [];
 var SECTIONS_TDB = ['accueil', 'nouveau', 'projets', 'historique', 'statistiques'];
+// Blocs affichés pour chaque entrée du menu latéral
+var BLOCS_TDB = {
+  accueil: ['tdb-accueil', 'tdb-nouveau', 'tdb-recents-section'],
+  nouveau: ['tdb-nouveau', 'tdb-recents-section'],
+  projets: ['tdb-projets'],
+  historique: ['tdb-historique'],
+  statistiques: ['tdb-statistiques']
+};
+var TITRES_TDB = {
+  accueil: ['Tableau de bord', 'Vue d\'ensemble de vos projets solaires'],
+  nouveau: ['Nouveau projet', 'Donnez un nom au projet, choisissez le type, puis suivez les 6 étapes'],
+  projets: ['Mes projets', 'Ouvrir, dupliquer, renommer ou supprimer vos projets'],
+  historique: ['Historique', 'Toutes les versions enregistrées de vos projets'],
+  statistiques: ['Statistiques', 'Chiffres clés de votre compte']
+};
+
+// Espace connecté : menu latéral fixe + fond uni (sans la photo de panneaux)
+function afficherEspaceConnecte(dansProjet) {
+  document.body.classList.add('app-connecte');
+  document.getElementById('ecran-auth').style.display = 'none';
+  document.getElementById('menu-lateral').style.display = '';
+  document.getElementById('menu-projet').style.display = dansProjet ? '' : 'none';
+  var u = utilisateurActuel();
+  document.getElementById('tdb-email').textContent = u ? u.email : '';
+  if (!dansProjet) document.querySelectorAll('.menu-carte.w-step').forEach(function (e) { e.classList.remove('active'); });
+}
 
 function afficherTableauDeBord(section, depuisHistorique) {
   section = SECTIONS_TDB.indexOf(section) > -1 ? section : 'accueil';
-  document.getElementById('ecran-auth').style.display = 'none';
+  afficherEspaceConnecte(false);
   document.getElementById('ecran-wizard').style.display = 'none';
   document.getElementById('ecran-dashboard').style.display = 'block';
-  var u = utilisateurActuel();
-  document.getElementById('tdb-email').textContent = u ? u.email : '';
   document.getElementById('bandeau-mode-local-tdb').style.display = estModeLocal() ? 'block' : 'none';
-  SECTIONS_TDB.forEach(function (s) {
-    var el = document.getElementById('tdb-' + s); if (el) el.style.display = (s === section || (section === 'accueil' && s === 'nouveau')) ? 'block' : 'none';
-    var onglet = document.querySelector('.tdb-onglet[data-section="' + s + '"]'); if (onglet) onglet.classList.toggle('actif', s === section);
+  document.getElementById('tdb-titre').textContent = TITRES_TDB[section][0];
+  document.getElementById('tdb-sous-titre').textContent = TITRES_TDB[section][1];
+  var visibles = BLOCS_TDB[section];
+  document.querySelectorAll('#ecran-dashboard .tdb-section').forEach(function (el) { el.style.display = visibles.indexOf(el.id) > -1 ? 'block' : 'none'; });
+  document.querySelectorAll('.tdb-onglet[data-section]').forEach(function (o) {
+    var actif = o.getAttribute('data-section') === section;
+    o.classList.toggle('actif', actif);
+    if (actif) o.setAttribute('aria-current', 'page'); else o.removeAttribute('aria-current');
   });
   if (!depuisHistorique) history.pushState({ ecran: 'dashboard', section: section }, '');
-  if (section === 'accueil' || section === 'projets' || section === 'statistiques') chargerProjetsTdb(section);
+  if (section === 'accueil' || section === 'nouveau' || section === 'projets' || section === 'statistiques') chargerProjetsTdb(section);
   if (section === 'historique') afficherHistorique();
   if (section === 'nouveau' || section === 'accueil') {
     var sel = document.getElementById('nouveau-projet-type');
     if (sel && !sel.getAttribute('data-init')) { sel.value = TYPE_MODULE_PAGE; sel.setAttribute('data-init', '1'); }
   }
+  if (section === 'nouveau') setTimeout(function () { var c = document.getElementById('nouveau-projet-nom'); if (c) c.focus(); }, 50);
   window.scrollTo({ top: 0 });
+}
+
+// Clic dans le menu latéral : depuis un projet, on enregistre d'abord
+function allerSection(section) {
+  if (document.getElementById('ecran-wizard').style.display !== 'none') quitterVersTableauDeBord(section);
+  else afficherTableauDeBord(section);
 }
 
 // Retour au tableau de bord depuis un projet (enregistre d'abord)
 function quitterVersTableauDeBord(section, depuisHistorique) {
   var fin = function () { afficherTableauDeBord(section || 'accueil', depuisHistorique); };
-  if (ETAT.projetId) sauvegardeAuto('retour tableau de bord').finally(fin); else fin();
+  if (ETAT.projetId) sauvegardeAuto('retour tableau de bord').then(fin, fin); else fin();
 }
 
 function chargerProjetsTdb(section) {
-  var zone = document.getElementById(section === 'statistiques' ? 'stats-contenu' : (section === 'accueil' ? 'tdb-recents' : 'liste-projets'));
+  var zone = document.getElementById(section === 'statistiques' ? 'stats-contenu' : (section === 'accueil' || section === 'nouveau' ? 'tdb-recents' : 'liste-projets'));
   if (zone) zone.innerHTML = '<p class="w-hint">⏳ Chargement…</p>';
   listerMesProjets().then(function (liste) {
     _projetsCache = liste;
     if (section === 'statistiques') afficherStatistiques(liste);
-    else if (section === 'accueil') afficherAccueilTdb(liste);
+    else if (section === 'accueil' || section === 'nouveau') afficherAccueilTdb(liste);
     else afficherListeProjets();
   }).catch(function (e) {
     if (zone) zone.innerHTML = '<p class="w-alerte">Impossible de charger vos projets : ' + esc(e.message) + '</p>';
@@ -69,13 +105,16 @@ function carteProjet(p) {
 }
 
 function afficherAccueilTdb(liste) {
-  var enCours = liste.filter(function (p) { return p.statut !== 'termine'; }).length;
+  var termines = liste.filter(function (p) { return p.statut === 'termine'; });
+  var enCours = liste.length - termines.length;
+  var kwc = termines.reduce(function (a, p) { return a + (Number((p.resume || {}).kWc) || 0); }, 0);
   document.getElementById('tdb-chiffres').innerHTML =
-    '<div class="chiffre"><span>' + liste.length + '</span>projet(s)</div>' +
-    '<div class="chiffre"><span>' + enCours + '</span>en cours</div>' +
-    '<div class="chiffre"><span>' + (liste.length - enCours) + '</span>terminé(s)</div>';
+    '<div class="chiffre"><em aria-hidden="true">📁</em><span>' + liste.length + '</span>projet(s)</div>' +
+    '<div class="chiffre"><em aria-hidden="true">⏳</em><span>' + enCours + '</span>en cours</div>' +
+    '<div class="chiffre"><em aria-hidden="true">✅</em><span>' + termines.length + '</span>terminé(s)</div>' +
+    '<div class="chiffre"><em aria-hidden="true">⚡</em><span>' + kwc.toFixed(2) + '</span>kWc dimensionnés</div>';
   var z = document.getElementById('tdb-recents');
-  z.innerHTML = liste.length ? '<h3>Projets récents</h3>' + liste.slice(0, 3).map(carteProjet).join('') + (liste.length > 3 ? '<p><a href="#" onclick="afficherTableauDeBord(\'projets\');return false;">Voir tous mes projets (' + liste.length + ') →</a></p>' : '')
+  z.innerHTML = liste.length ? liste.slice(0, 3).map(carteProjet).join('') + (liste.length > 3 ? '<p><a href="#" onclick="afficherTableauDeBord(\'projets\');return false;">Voir tous mes projets (' + liste.length + ') →</a></p>' : '')
     : '<p class="w-hint">Aucun projet pour l\'instant : créez votre premier projet ci-dessus.</p>';
 }
 
@@ -160,8 +199,11 @@ function afficherStatistiques(liste) {
 }
 
 // ---------------------------------------------------------------- Démarrage
-surChangementAuth(function (user) {
+surChangementAuth(function (user, evenement) {
   if (user) {
+    if (AUTH.recuperation) return;                                  // formulaire « nouveau mot de passe » ouvert
+    var dejaDedans = document.body.classList.contains('app-connecte');
+    if (dejaDedans && evenement === 'SIGNED_IN') return;           // connexion déjà affichée (ou jeton renouvelé)
     var st = history.state;
     if (st && st.ecran === 'wizard' && st.projetId) ouvrirProjet(st.projetId);
     else afficherTableauDeBord((st && st.section) || 'accueil', false);

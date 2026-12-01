@@ -34,7 +34,7 @@ export function resumerProjet(p: Dict | null): string {
   const e: Dict = p.etat || {};
   const l: string[] = [];
   l.push(`Projet ${p.reference} « ${p.nom_projet} » — type ${p.type_module} — étape ${p.etape}/6 — statut ${p.statut}.`);
-  if (e.ville) l.push(`Ville : ${e.ville.nom} (${e.ville.data?.pays ?? '?'}) — irradiation utilisée : ${e.IR} kWh/m²/jour (${e.ville.mode === 'api' ? 'Météo mondiale NASA POWER, maximum mensuel' : 'données PDF Afrique'}).`);
+  if (e.ville) l.push(`Ville : ${e.ville.nom} (${e.ville.data?.pays ?? '?'}) — irradiation utilisée : ${e.IR} kWh/m²/jour (${e.ville.mode === 'api' ? 'Météo mondiale — ' + (e.ville.data?.source || 'API') : 'données PDF Afrique'}).`);
   const eq: Dict[] = e.equipements || [];
   if (eq.length) {
     l.push(`Appareils (${eq.length}) :`);

@@ -4,12 +4,14 @@
   "private": true,
   "description": "Tests PULSAR-ECO-GROUP-AI : calculs identiques au code d'origine, nouvelles fonctions, parcours navigateur. N'est pas servi par le site.",
   "scripts": {
-    "test": "node --experimental-strip-types --no-warnings --test moteur.test.js surveilles.test.js secrets.test.js fonctions.test.js assistant.test.mjs",
+    "test": "node --experimental-strip-types --no-warnings --test moteur.test.js surveilles.test.js secrets.test.js fonctions.test.js assistant.test.mjs serveur.test.mjs",
     "test:accueil": "node --test accueil.test.js",
-    "test:tout": "node --experimental-strip-types --no-warnings --test moteur.test.js surveilles.test.js secrets.test.js fonctions.test.js assistant.test.mjs accueil.test.js parcours.test.js",
+    "test:tout": "node --experimental-strip-types --no-warnings --test moteur.test.js surveilles.test.js secrets.test.js fonctions.test.js assistant.test.mjs serveur.test.mjs accueil.test.js parcours.test.js connexion-cochage-irradiation.test.js fonctions-serveur.test.mjs",
     "captures:accueil": "node outils/captures-accueil.js",
     "rapports:avant": "node outils/rapports-avant.js",
-    "test:parcours": "node --test parcours.test.js"
+    "test:parcours": "node --test parcours.test.js connexion-cochage-irradiation.test.js",
+    "test:serveur": "node --test fonctions-serveur.test.mjs",
+    "pages": "node outils/generer-pages.js"
   },
   "engines": {
     "node": ">=20"

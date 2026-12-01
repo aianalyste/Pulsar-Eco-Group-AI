@@ -1,0 +1,18 @@
+# Réglages des fonctions serveur Pulsar (lus par « supabase functions deploy »).
+# verify_jwt = false : la passerelle Supabase ne bloque pas l'appel ;
+# chaque fonction vérifie elle-même la session de l'utilisateur
+# (indispensable avec les nouvelles clés « sb_publishable_… »
+# et pour « creer-compte », appelée AVANT d'avoir un compte).
+project_id = "pulsar-eco-group"
+
+[functions.assistant]
+verify_jwt = false
+
+[functions.lire-fiche]
+verify_jwt = false
+
+[functions.creer-compte]
+verify_jwt = false
+
+[functions.irradiation]
+verify_jwt = false

@@ -15,6 +15,13 @@ const { ouvrirSite } = require('./aides/navigateur');
 
 const casesCochees = (page, idx) => page.$$eval(`input[data-idx="${idx}"]`, (l) => l.filter((c) => c.checked).map((c) => +c.dataset.h).sort((a, b) => a - b));
 
+async function creerCompteUI(page, email, mdp) {
+  await page.click('#onglet-inscription');
+  await page.fill('#auth-email', email);
+  await page.fill('#auth-mdp', mdp);
+  await page.click('#auth-bouton');
+}
+
 async function remplirLigne(page, i, nom, pu, nb, temps) {
   const r = page.locator('#equipmentTable tr').nth(i);
   await r.locator('td:nth-child(1) input').fill(nom);
@@ -35,12 +42,10 @@ test('Parcours complet Ménage : tableau de bord, 6 étapes, retour sans perte, 
     assert.ok(await page.isVisible('#bandeau-mode-local'), 'bandeau mode démonstration');
 
     // Inscription -> tableau de bord (et non « Ville et Appareils »)
-    await page.fill('#auth-email', 'kossi@test.tg');
-    await page.fill('#auth-mdp', 'motdepasse1');
-    await page.click('text=Créer un compte');
+    await creerCompteUI(page, 'kossi@test.tg', 'motdepasse1');
     await page.waitForSelector('#ecran-dashboard', { state: 'visible' });
     assert.equal(await page.isVisible('#ecran-wizard'), false);
-    for (const t of ['Créer un nouveau projet', 'Mes projets', 'Historique', 'Statistiques']) assert.ok(await page.locator('.tdb-carte', { hasText: t }).count(), t);
+    for (const t of ['Nouveau projet', 'Mes projets', 'Historique', 'Statistiques']) assert.ok(await page.locator('#menu-lateral .menu-carte', { hasText: t }).count(), t);
 
     // Nouveau projet -> étape 1
     await page.fill('#nouveau-projet-nom', 'Maison Kossi');
@@ -49,7 +54,9 @@ test('Parcours complet Ménage : tableau de bord, 6 étapes, retour sans perte, 
     const ref = await page.textContent('#reference-projet');
     assert.match(ref, /^Réf\. PEG-\d{4}-000001$/);
     const onglets = await page.$$eval('.w-step', (l) => l.map((e) => e.textContent.trim()));
-    assert.deepEqual(onglets, ['1. Ville & Appareils', "2. Heures d'utilisation", '3. Panneaux', '4. Onduleurs', '5. Batteries', '6. Validation']);
+    assert.deepEqual(onglets, ['1Ville & Appareils', "2Heures d'utilisation", '3Panneaux', '4Onduleurs', '5Batteries', '6Validation'], 'onglets dans l\'ordre, dans le menu latéral fixe');
+    assert.equal(await page.$eval('#menu-lateral', (e) => getComputedStyle(e).position), 'fixed', 'menu latéral fixe');
+    assert.equal(await page.$eval('body', (e) => getComputedStyle(e).backgroundImage), 'none', 'pas de photo de panneaux dans l\'espace connecté');
     assert.equal(await page.locator('input[name="irr-mode"][value="pdf"]').isChecked(), true, 'Option 1 (PDF) par défaut');
     assert.ok(await page.locator('text=Option 2 — Météo mondiale en direct').count());
 
@@ -168,9 +175,7 @@ test('Parcours complet Ménage : tableau de bord, 6 étapes, retour sans perte, 
     // Isolation : un autre compte ne voit aucun projet
     await page.click('text=Déconnexion');
     await page.waitForSelector('#ecran-auth', { state: 'visible' });
-    await page.fill('#auth-email', 'ami@test.tg');
-    await page.fill('#auth-mdp', 'autremotdepasse');
-    await page.click('text=Créer un compte');
+    await creerCompteUI(page, 'ami@test.tg', 'autremotdepasse');
     await page.waitForSelector('#ecran-dashboard', { state: 'visible' });
     await page.click('.tdb-onglet[data-section="projets"]');
     await page.waitForSelector('#liste-projets');
@@ -195,8 +200,7 @@ test('Import Excel : modèle, aperçu, validation, ajout sans ressaisie', { time
     page.on('dialog', (d) => d.accept());
     await page.goto(url + '/agri.html');
     await page.waitForSelector('#ecran-auth', { state: 'visible' });
-    await page.fill('#auth-email', 'agri@test.tg'); await page.fill('#auth-mdp', 'motdepasse1');
-    await page.click('text=Créer un compte');
+    await creerCompteUI(page, 'agri@test.tg', 'motdepasse1');
     await page.waitForSelector('#ecran-dashboard', { state: 'visible' });
     assert.equal(await page.inputValue('#nouveau-projet-type'), 'Agricole');
     await page.fill('#nouveau-projet-nom', 'Ferme Kossi');
