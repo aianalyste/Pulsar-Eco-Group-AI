@@ -7,13 +7,13 @@
 // Les vraies clés ont été retirées. Remplacez les valeurs ci-dessous avant de redéployer.
 
 // ⚠️ REMPLACE ICI PAR TA VRAIE CLÉ AVANT DE REDÉPLOYER — clé PUBLIQUE FedaPay LIVE (commence par pk_live_)
-// var FEDAPAY_PUBLIC_KEY  = 'pk_live_CbugeP6iq5KXOaGORxXVh02d';
-// var FEDAPAY_ENV         = 'live'; // 'live' en production, 'sandbox' pour les tests
+var FEDAPAY_PUBLIC_KEY  = 'pk_live_CbugeP6iq5KXOaGORxXVh02d';
+var FEDAPAY_ENV         = 'live'; // 'live' en production, 'sandbox' pour les tests
 
 // MODE TEST (sandbox) — pour tester, commentez les 2 lignes ci-dessus et décommentez celles-ci :
 // ⚠️ REMPLACE ICI PAR TA VRAIE CLÉ AVANT DE REDÉPLOYER — clé PUBLIQUE FedaPay SANDBOX (commence par pk_sandbox_)
-var FEDAPAY_PUBLIC_KEY  = 'pk_sandbox_PZB9-wd6_loCHeOSoV-C__dg';
-var FEDAPAY_ENV         = 'sandbox';
+// var FEDAPAY_PUBLIC_KEY  = 'pk_sandbox_PZB9-wd6_loCHeOSoV-C__dg';
+// var FEDAPAY_ENV         = 'sandbox';
 
 // ⚠️ CLÉ SECRÈTE FedaPay (sk_live_ / sk_sandbox_) : NE JAMAIS LA METTRE DANS CE FICHIER.
 // Ce fichier est public (GitHub Pages) et le navigateur n'en a pas besoin.
