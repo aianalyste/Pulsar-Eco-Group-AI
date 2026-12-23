@@ -1,0 +1,15 @@
+/* ================================================================
+   PULSAR ECO GROUP — police et bas de page, communs à toutes les pages
+   ================================================================ */
+@font-face { font-family: Inter; font-weight: 400 500; font-display: swap; src: url('polices/Inter-Normal.woff2') format('woff2'); }
+@font-face { font-family: Inter; font-weight: 600 800; font-display: swap; src: url('polices/Inter-Gras.woff2') format('woff2'); }
+
+.pied { background: #0d2244; color: #d9e3f2; padding: 40px max(5vw, 18px) 24px; font: 16px/1.5 Inter, 'Segoe UI', Arial, sans-serif; text-align: left; }
+.pied section { max-width: 1160px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px 40px; }
+.pied h3 { margin: 0; color: #fff; font-size: 1.35rem; text-align: left; text-decoration: none; }
+.pied .contact { display: flex; flex-wrap: wrap; gap: 6px 26px; }
+.pied .contact a { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; color: #fff; text-decoration: none; }
+.pied .contact a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.pied .contact a:focus-visible { outline: 3px solid #f5b81c; outline-offset: 3px; border-radius: 4px; }
+.pied svg { width: 20px; height: 20px; fill: #7ed08a; flex: none; }
+.pied small { display: block; max-width: 1160px; margin: 24px auto 0; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, .18); color: #b9c8de; font-size: .88rem; }

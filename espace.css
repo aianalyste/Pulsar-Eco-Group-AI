@@ -278,3 +278,16 @@ body.app-connecte #villeInput { box-sizing: border-box; width: 100%; margin: 4px
 .acces-actif { color: #1b5e20; font-weight: 600; }
 .acces-termine { color: #5f6b76; }
 #ventes-contenu .chiffre span { font-size: 1.25rem; white-space: nowrap; }
+
+/* ================================================================
+   Pages hors espace connecté (connexion, abonnement) et police commune
+   ================================================================ */
+body, button, input, select, textarea { font-family: Inter, 'Segoe UI', Arial, sans-serif; }
+body:not(.app-connecte) { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: linear-gradient(rgba(13, 34, 68, .80), rgba(13, 34, 68, .72)), url("images/accueil/hero.jpg") center / cover fixed no-repeat #0d2244; }
+body:not(.app-connecte) > header { padding-top: 26px; }
+body:not(.app-connecte) > .pied { margin-top: auto; background: rgba(9, 24, 49, .88); }
+body:not(.app-connecte) > header #logo { width: 84px; height: 84px; object-fit: contain; background: #fff; }
+.pied, .pied small { box-sizing: border-box; }
+body.app-connecte > .pied { padding: 20px 24px 16px; }
+body.app-connecte > .pied h3 { font-size: 1.05rem; }
+body.app-connecte > .pied small { margin-top: 10px; padding-top: 10px; }

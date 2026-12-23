@@ -202,7 +202,7 @@ git push
 cd tests && npm ci
 npm test               # calculs identiques au code d'origine + fonctions serveur + nouvelles fonctions
 npm run test:parcours  # parcours complets dans Chrome (connexion, cochage, irradiation, 6 étapes)
-npm run test:accueil   # page d'accueil inchangée
+npm run test:accueil   # page d'accueil conforme à la référence, tarifs identiques à la base
 DENO=/chemin/vers/deno npm run test:paiement  # abonnement et paiement de bout en bout (FedaPay simulé)
 DENO=/chemin/vers/deno npm run test:serveur   # exécute les vraies fonctions serveur (Gemini simulé)
 ```

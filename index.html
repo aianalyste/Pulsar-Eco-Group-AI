@@ -5,67 +5,132 @@
     <script src="langue-en.js"></script>
     <script src="langue.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="assets/css/all.min.css">
+    <title>Pulsar Eco Group</title>
+    <meta name="description" content="Dimensionnez une installation solaire en ligne : panneaux, onduleur, batteries, câbles et protections, avec un rapport PDF. Ménages, entreprises et agriculture, partout en Afrique.">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Pulsar Eco Group : dimensionnement solaire en ligne">
+    <meta property="og:description" content="Panneaux, onduleur, batteries, câbles et protections calculés à partir de vos appareils et de votre ville, avec un rapport PDF.">
+    <meta property="og:image" content="https://pulsar-eco-group-ai.vercel.app/images/accueil/hero.jpg">
+    <meta property="og:url" content="https://pulsar-eco-group-ai.vercel.app/">
+    <link rel="stylesheet" href="commun.css">
     <link rel="stylesheet" href="style.css">
     <link rel="shortcut icon" href="images/Pulsar Icon.jpeg" type="image/x-icon">
-    <title>Pulsar Eco Group</title>
 </head>
 <body>
-    <header>
-        <img id="logo" src="images/Pulsar Icon.jpeg" alt="">
-        <h1>Pulsar Eco Group</h1>
-        <h2>Plateforme IA de Dimensionnement Solaire</h2>
-        <p>Ménages · Entreprises · Agriculture — Partout en Afrique</p>
+    <header class="barre">
+        <a class="marque" href="index.html"><img id="logo" src="images/accueil/logo.jpg" alt=""> Pulsar Eco Group</a>
+        <nav aria-label="Menu principal">
+            <a href="#profils">Profils</a>
+            <a href="#rapport">Le rapport</a>
+            <a href="#tarifs">Tarifs</a>
+            <a href="#contact">Contact</a>
+        </nav>
     </header>
 
-    <h3>Bienvenue — Choisissez votre profil</h3>
+    <main>
+        <div class="ouverture">
+            <img src="images/accueil/hero.jpg" alt="">
+            <div class="large">
+                <h1>Dimensionnez votre installation solaire en six étapes</h1>
+                <p>Indiquez votre ville et vos appareils. Pulsar calcule les panneaux, l'onduleur, les batteries, les câbles et les protections, puis prépare votre rapport PDF.</p>
+                <div class="actions">
+                    <a class="bouton" href="#profils">Commencer mon projet</a>
+                    <a class="bouton second" href="#tarifs">Voir les tarifs</a>
+                </div>
+                <p class="public">Ménages, entreprises et agriculture, partout en Afrique.</p>
+            </div>
+        </div>
 
-    <main class="cards">
-        <a href="agri.html" class="card" onclick="return garderAcces(event,'agri.html','Module Agricole')">
-            <h2>🌱 Module Agricole</h2>
-            <p>Pompage solaire &amp; irrigation</p>
-        </a>
-        <a href="entreprise.html" class="card" onclick="return garderAcces(event,'entreprise.html','Entreprises & Institutions')">
-            <h2>🏢 Entreprises &amp; Institutions</h2>
-            <p>Écoles, cliniques, PME, industries</p>
-        </a>
-        <a href="menage.html" class="card" onclick="return garderAcces(event,'menage.html','Ménage')">
-            <h2>🏡 Ménage</h2>
-            <p>Installation domestique</p>
-        </a>
+        <section class="bande" id="profils">
+            <div class="large">
+                <h2>Choisissez votre profil</h2>
+                <div class="cards">
+                <a href="menage.html" class="card">
+                    <span class="photo"><img src="images/accueil/menage.jpg" alt="" loading="lazy"></span>
+                    <h3>Ménage</h3>
+                    <p>Installation domestique</p>
+                    <strong>Commencer</strong>
+                </a>
+                <a href="entreprise.html" class="card">
+                    <span class="photo"><img src="images/accueil/entreprise.jpg" alt="" loading="lazy"></span>
+                    <h3>Entreprises &amp; Institutions</h3>
+                    <p>Écoles, cliniques, PME, industries</p>
+                    <strong>Commencer</strong>
+                </a>
+                <a href="agri.html" class="card">
+                    <span class="photo"><img src="images/accueil/agricole.jpg" alt="" loading="lazy"></span>
+                    <h3>Module Agricole</h3>
+                    <p>Pompage solaire &amp; irrigation</p>
+                    <strong>Commencer</strong>
+                </a>
+                </div>
+            </div>
+        </section>
+
+        <section class="bande rapport" id="rapport">
+            <div class="large">
+                <div>
+                    <h2>De vos appareils à un rapport prêt à remettre</h2>
+                    <ol class="etapes">
+                        <li><b>Ville et appareils</b> <span>Tapez vos appareils ou importez un fichier Excel.</span></li>
+                        <li><b>Heures d'utilisation</b> <span>Séparez les besoins du jour et de la nuit.</span></li>
+                        <li><b>Panneaux</b> <span>Choisissez le modèle dans le catalogue.</span></li>
+                        <li><b>Onduleurs</b> <span>Pulsar signale les modèles compatibles.</span></li>
+                        <li><b>Batteries</b> <span>Fixez le nombre de jours d'autonomie.</span></li>
+                        <li><b>Validation</b> <span>Contrôlez tout, puis téléchargez le PDF.</span></li>
+                    </ol>
+                </div>
+                <figure class="feuille">
+                    <div class="cadre"><img class="fr" src="images/accueil/rapport-exemple.jpg" alt="Première page d'un rapport de dimensionnement Pulsar" width="910" height="1287" loading="lazy"><img class="en" src="images/accueil/rapport-exemple-en.jpg" alt="Première page d'un rapport de dimensionnement Pulsar" width="910" height="1287" loading="lazy"></div>
+                    <figcaption>Exemple de rapport, avec un projet fictif.</figcaption>
+                </figure>
+            </div>
+        </section>
+
+        <section class="bande" id="tarifs">
+            <div class="large">
+                <h2>Payez pour la durée dont vous avez besoin</h2>
+                <p class="chapeau">Le paiement se fait par T-Money ou Flooz. L'accès est lié à votre compte et vos projets restent enregistrés.</p>
+                <div class="packs">
+                <div class="pack">
+                    <h3>Pack Étudiant</h3>
+                    <p>Un numéro d'étudiant est demandé.</p>
+                    <dl>
+                        <div><dt>1 Heure</dt><dd>500 FCFA</dd></div>
+                        <div><dt>1 Jour</dt><dd>1 000 FCFA</dd></div>
+                        <div><dt>1 Semaine</dt><dd>4 500 FCFA</dd></div>
+                        <div><dt>1 Mois</dt><dd>14 000 FCFA</dd></div>
+                    </dl>
+                    <a class="bouton" href="#profils">Choisir mon profil</a>
+                </div>
+                <div class="pack pro">
+                    <h3>Pack Professionnel</h3>
+                    <p>Pour les installateurs, les bureaux d'études et les entreprises.</p>
+                    <dl>
+                        <div><dt>1 Jour</dt><dd>1 000 FCFA</dd></div>
+                        <div><dt>1 Semaine</dt><dd>5 000 FCFA</dd></div>
+                        <div><dt>1 Mois</dt><dd>15 000 FCFA</dd></div>
+                    </dl>
+                    <a class="bouton" href="#profils">Choisir mon profil</a>
+                </div>
+                </div>
+                <p class="note">Vous créez votre compte d'abord, puis vous choisissez la durée.</p>
+            </div>
+        </section>
     </main>
 
-    <footer>
+    <footer class="pied" id="contact">
         <section>
             <h3>Contactez-nous</h3>
             <div class="contact">
-                <a href="https://www.facebook.com/profile.php?id=100063567024819" target="_blank"><i class="fa-brands fa-facebook"></i> Facebook</a>
-                <a href="https://wa.me/22892196727" target="_blank"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>
-                <a href="tel:+22892196727"><i class="fa-solid fa-phone"></i> +228 92 19 67 27</a>
-                <a href="tel:+22890104393"><i class="fa-solid fa-phone"></i> +228 90 10 43 93</a>
-                <a href="tel:+22893775800"><i class="fa-solid fa-phone"></i> +228 93 77 58 00</a>
+                <a href="https://wa.me/22892196727" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 1a11 11 0 0 0-9.5 16.5L1 23l5.6-1.5A11 11 0 1 0 12 1zM8 6.4c.3 0 .6 0 .8.5l.9 2.1c.1.3 0 .5-.1.7l-.8 1c.9 1.700 2.200 2.800 4 3.600l1-1.200c.2-.3.500-.3.800-.2l2.100 1c.3.200.500.300.500.500 0 1.600-1.200 2.700-2.700 2.700-4 0-8.700-4.300-8.700-8.100C5.800 7.500 6.900 6.400 8 6.400z"/></svg> WhatsApp</a>
+                <a href="https://www.facebook.com/profile.php?id=100063567024819" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M24 12a12 12 0 1 0-13.9 11.9v-8.4H7.1V12h3V9.4c0-3 1.8-4.7 4.5-4.7 1.3 0 2.7.2 2.7.2v3h-1.5c-1.5 0-2 .9-2 1.9V12h3.4l-.5 3.5h-2.8v8.4A12 12 0 0 0 24 12z"/></svg> Facebook</a>
+                <a href="tel:+22892196727"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.800c1.400 2.800 3.800 5.100 6.600 6.600l2.200-2.200c.3-.3.700-.4 1-.2 1.100.4 2.300.6 3.600.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.600 21 3 13.400 3 4c0-.6.4-1 1-1h3.500c.6 0 1 .4 1 1 0 1.300.2 2.500.6 3.600.1.3 0 .7-.2 1z"/></svg> +228 92 19 67 27</a>
+                <a href="tel:+22890104393"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.800c1.400 2.800 3.800 5.100 6.600 6.600l2.200-2.200c.3-.3.700-.4 1-.2 1.100.4 2.300.6 3.600.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.600 21 3 13.400 3 4c0-.6.4-1 1-1h3.500c.6 0 1 .4 1 1 0 1.300.2 2.500.6 3.600.1.3 0 .7-.2 1z"/></svg> +228 90 10 43 93</a>
+                <a href="tel:+22893775800"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.800c1.400 2.800 3.800 5.100 6.600 6.600l2.200-2.200c.3-.3.700-.4 1-.2 1.100.4 2.300.6 3.600.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.600 21 3 13.400 3 4c0-.6.4-1 1-1h3.500c.6 0 1 .4 1 1 0 1.300.2 2.500.6 3.600.1.3 0 .7-.2 1z"/></svg> +228 93 77 58 00</a>
             </div>
         </section>
-        <hr>
-        <small><span>P</span>ulsar <span>E</span>co <span>G</span>roup © 2026</small>
+        <small>Pulsar Eco Group © 2026</small>
     </footer>
-
-    <script src="paiement.js"></script>
-    <script>
-    function garderAcces(e, url, nom) {
-        if (verifierAcces()) return true;
-        e.preventDefault();
-        sessionStorage.setItem('peg_dest', url);
-        afficherPageAbonnement(nom);
-        return false;
-    }
-    window.addEventListener('load', function() {
-        if (verifierAcces()) {
-            afficherBandeauUser();
-            var dest = sessionStorage.getItem('peg_dest');
-            if (dest) { sessionStorage.removeItem('peg_dest'); window.location.href = dest; }
-        }
-    });
-    </script>
 </body>
 </html>

@@ -1,5 +1,6 @@
 // ================================================================
-//  PAGE D'ACCUEIL INCHANGÉE — §1.2 du prompt, test T-19
+//  PAGE D'ACCUEIL CONFORME À LA RÉFÉRENCE (refonte du 23/12/2026)
+//  Changement voulu : npm run captures:accueil -- --force
 //  1) fichiers de la page d'accueil identiques (empreinte) ;
 //  2) structure et textes identiques dans Chrome ;
 //  3) rendu identique à la capture de référence (tolérance anti-crénelage).
@@ -22,13 +23,7 @@ const STRUCT = require('./references/accueil/structure.json');
 const EMPREINTES = require('./references/accueil/empreintes.json');
 const STRICT_VISUEL = process.env.ACCUEIL_VISUEL_STRICT === '1';
 
-// Seul ajout accepté depuis la référence : les deux scripts du choix Français / English
-const SCRIPTS_LANGUE = '    <script src="langue-en.js"></script>\n    <script src="langue.js"></script>\n';
-const sha = (f) => {
-  let c = fs.readFileSync(path.join(RACINE, f));
-  if (f === 'index.html') c = c.toString('utf8').replace(SCRIPTS_LANGUE, '');
-  return crypto.createHash('sha256').update(c).digest('hex');
-};
+const sha = (f) => crypto.createHash('sha256').update(fs.readFileSync(path.join(RACINE, f))).digest('hex');
 
 test('Fichiers de la page d\'accueil identiques', () => {
   for (const [f, h] of Object.entries(EMPREINTES)) assert.equal(sha(f), h, f + ' a changé');
@@ -53,4 +48,14 @@ test('Structure, textes, cartes et contacts identiques ; rendu comparé aux capt
       if (STRICT_VISUEL) assert.ok(part < 0.001, nom + ' : rendu différent de la référence');
     }
   });
+});
+
+test('Tarifs affichés sur l\'accueil = tarifs encaissés (base de données)', () => {
+  const dossier = path.join(RACINE, 'supabase', 'migrations');
+  const sql = fs.readdirSync(dossier).sort().map((f) => fs.readFileSync(path.join(dossier, f), 'utf8')).join('\n');
+  const html = fs.readFileSync(path.join(RACINE, 'index.html'), 'utf8');
+  const [etudiant, pro] = html.split('class="pack').slice(-2).map((b) => [...b.matchAll(/<dd>([\d ]+) FCFA/g)].map((m) => Number(m[1].replace(/ /g, ''))));
+  const prix = (id) => { const m = [...sql.matchAll(new RegExp("\\('" + id + "',[^\\n]*?(\\d{3,5})\\b", 'g'))].pop(); return m && Number(m[1]); };
+  assert.deepEqual(etudiant, ['etu_heure', 'etu_jour', 'etu_semaine', 'etu_mois'].map(prix));
+  assert.deepEqual(pro, ['pro_jour', 'pro_semaine', 'pro_mois'].map(prix));
 });

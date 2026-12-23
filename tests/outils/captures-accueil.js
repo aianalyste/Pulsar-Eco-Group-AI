@@ -28,7 +28,7 @@ ouvrirAccueil(async (nav, url) => {
   const crypto = require('crypto');
   const { RACINE } = require('../aides/charger');
   const emp = {};
-  ['index.html', 'style.css', 'images/Pulsar Icon.jpeg'].forEach((f) => {
+  ['index.html', 'style.css', 'commun.css', 'images/accueil/logo.jpg'].forEach((f) => {
     emp[f] = crypto.createHash('sha256').update(fs.readFileSync(path.join(RACINE, f))).digest('hex');
   });
   fs.writeFileSync(path.join(DOSSIER, 'empreintes.json'), JSON.stringify(emp, null, 2) + '\n');
