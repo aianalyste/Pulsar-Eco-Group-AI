@@ -11,6 +11,7 @@ Ce fichier dit **exactement où mettre chaque clé** et comment activer chaque f
 | `comptes.js` ligne 14 | `SUPABASE_URL` | URL de votre projet Supabase | Supabase > Project Settings > API > Project URL |
 | `comptes.js` ligne 19 | `SUPABASE_ANON_KEY` | Clé **anon public** (ou `sb_publishable_…`) | Supabase > Project Settings > API |
 | **Secret Supabase** | `FEDAPAY_SECRET_KEY` | Clé **secrète** FedaPay (`sk_live_…`, ou `sk_sandbox_…` pour les tests) | FedaPay > Paramètres > Clés API |
+| **Secret Supabase** (essais) | `FEDAPAY_SANDBOX_KEY` | Clé de test `sk_sandbox_…`. Prioritaire tant qu'elle existe : **la supprimer avant d'encaisser en réel** | FedaPay sandbox > Clés API |
 | **Secret Supabase** | `FEDAPAY_WEBHOOK_SECRET` | Secret du webhook FedaPay | FedaPay > Webhooks (section 8) |
 | **Secret Supabase** | `GEMINI_API_KEY` | Votre clé Google Gemini (assistant IA + lecture de fiche par photo) | https://aistudio.google.com/apikey |
 | Secret Supabase (facultatif, **payant**) | `SOLCAST_API_KEY` | Clé Solcast (irradiation satellite payante) | https://toolkit.solcast.com.au |

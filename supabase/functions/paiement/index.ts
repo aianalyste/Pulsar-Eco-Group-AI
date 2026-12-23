@@ -6,13 +6,14 @@
 //  GET → { mode } : 'test' (clé sandbox), 'reel', 'inconnu' ou 'absent' ; jamais la clé.
 //  Le prix et la durée viennent de la table pulsar_plans, jamais du navigateur.
 //  ⚠️ Secret à créer dans Supabase > Edge Functions > Secrets : FEDAPAY_SECRET_KEY
+//  Essais : FEDAPAY_SANDBOX_KEY, prioritaire tant qu'il existe. Le supprimer pour encaisser en réel.
 //  Nécessite la migration 4.
 //  Déploiement : supabase functions deploy paiement --no-verify-jwt
 //  Pack étudiant (migration 5) : établissement, numéro et déclaration demandés au 1er achat.
 // ================================================================
 import { reponseJson, reponseOptions } from '../_shared/cors.ts';
 import { clientAdmin, utilisateurConnecte } from '../_shared/supabase.ts';
-import { adresseRetour, creerTransaction, modeCle, ErreurFedapay, estPayee, lireTransaction, LIMITE_PAIEMENTS_PAR_HEURE } from '../_shared/paiements.ts';
+import { adresseRetour, choisirCle, creerTransaction, modeCle, ErreurFedapay, estPayee, lireTransaction, LIMITE_PAIEMENTS_PAR_HEURE } from '../_shared/paiements.ts';
 
 Deno.serve(async (req) => {
   try { return await traiter(req); } catch (e) {
@@ -24,15 +25,15 @@ Deno.serve(async (req) => {
 
 async function traiter(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') return reponseOptions(req);
-  if (req.method === 'GET') return reponseJson(req, { mode: modeCle(Deno.env.get('FEDAPAY_SECRET_KEY')) });
+  if (req.method === 'GET') return reponseJson(req, { mode: modeCle(choisirCle((n) => Deno.env.get(n))) });
   if (req.method !== 'POST') return reponseJson(req, { erreur: 'Méthode non autorisée' }, 405);
   const u = await utilisateurConnecte(req);
   if (!u) return reponseJson(req, { code: 'session', erreur: 'Votre session a expiré : reconnectez-vous.' }, 401);
   let corps: any;
   try { corps = await req.json(); } catch { return reponseJson(req, { code: 'erreur', erreur: 'Requête invalide' }, 400); }
 
-  const cle = (Deno.env.get('FEDAPAY_SECRET_KEY') || '').trim();
-  if (!cle) return reponseJson(req, { code: 'non_configure', erreur: 'Paiement non configuré : créez le secret FEDAPAY_SECRET_KEY dans Supabase.' }, 503);
+  const cle = choisirCle((n) => Deno.env.get(n));
+  if (!['test', 'reel'].includes(modeCle(cle))) return reponseJson(req, { code: 'non_configure', erreur: 'Paiement non configuré : la clé secrète FedaPay (sk_…) est absente ou incorrecte dans Supabase.' }, 503);
 
   if (corps.action === 'creer') return await creer(req, u, cle, corps);
   if (corps.action === 'verifier') return await verifier(req, u, cle);

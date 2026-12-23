@@ -14,7 +14,13 @@ export type Transaction = { id: string; statut: string; montant: number };
 export class ErreurFedapay extends Error {}
 
 export function urlApi(cle: string): string {
-  return cle.startsWith('sk_sandbox_') ? 'https://sandbox-api.fedapay.com/v1' : 'https://api.fedapay.com/v1';
+  return /^[ps]k_sandbox_/.test(cle) ? 'https://sandbox-api.fedapay.com/v1' : 'https://api.fedapay.com/v1';
+}
+
+// Phase de test : tant que le secret FEDAPAY_SANDBOX_KEY existe, c'est lui qui sert (argent fictif).
+// Pour encaisser en réel : supprimer FEDAPAY_SANDBOX_KEY, puis vérifier que GET /paiement répond « reel ».
+export function choisirCle(lire: (nom: string) => string | undefined): string {
+  return (lire('FEDAPAY_SANDBOX_KEY') || '').trim() || (lire('FEDAPAY_SECRET_KEY') || '').trim();
 }
 
 // Dit quel type de clé est en place, sans jamais la montrer

@@ -112,7 +112,7 @@ async function lancer(fonction, port, env) {
 test('Abonnement vérifié par le serveur, de bout en bout', { skip: !denoOk && 'Deno absent : définir DENO=/chemin/vers/deno', timeout: 240000 }, async (t) => {
   const etat = { tx: {}, paiements: [], etudiants: [], acces: {}, validations: 0 };
   const fp = await fauxFedapay(etat), sb = await fauxSupabase(etat);
-  const env = { SUPABASE_URL: sb.url, SUPABASE_ANON_KEY: 'cle-anon-test', SUPABASE_SERVICE_ROLE_KEY: 'cle-service-test', FEDAPAY_SECRET_KEY: 'sk_sandbox_test', FEDAPAY_WEBHOOK_SECRET: SECRET_WEBHOOK, FAUX_FEDAPAY: fp.url };
+  const env = { SUPABASE_URL: sb.url, SUPABASE_ANON_KEY: 'cle-anon-test', SUPABASE_SERVICE_ROLE_KEY: 'cle-service-test', FEDAPAY_SECRET_KEY: 'sk_live_x', FEDAPAY_SANDBOX_KEY: 'sk_sandbox_test', FEDAPAY_WEBHOOK_SECRET: SECRET_WEBHOOK, FAUX_FEDAPAY: fp.url };
   const procs = [];
   const paiement = (email, corps, origine = 'https://site.test') => fetch('http://127.0.0.1:54411/', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (email ? jwt('id-' + email, email) : 'cle-anon-test'), Origin: origine }, body: JSON.stringify(corps) }).then(async (r) => ({ statut: r.status, corps: await r.json() }));
   const webhook = (evt, { secret = SECRET_WEBHOOK, ts = Math.floor(Date.now() / 1000) } = {}) => {
@@ -134,7 +134,7 @@ test('Abonnement vérifié par le serveur, de bout en bout', { skip: !denoOk && 
       assert.equal(tx.corps.callback_url, 'https://site.test/menage.html');
     });
 
-    await t.test('serveur : le type de clé est annoncé, jamais la clé', async () => {
+    await t.test('serveur : la clé de test passe avant la clé réelle, seul son type est annoncé', async () => {
       const r = await fetch('http://127.0.0.1:54411/');
       assert.equal(await r.text(), '{"mode":"test"}');
     });

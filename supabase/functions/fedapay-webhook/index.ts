@@ -8,13 +8,13 @@
 //  Déploiement : supabase functions deploy fedapay-webhook --no-verify-jwt
 // ================================================================
 import { clientAdmin } from '../_shared/supabase.ts';
-import { estPayee, lireTransaction, signatureValide } from '../_shared/paiements.ts';
+import { choisirCle, estPayee, lireTransaction, signatureValide } from '../_shared/paiements.ts';
 
 const repondre = (statut: number, message: string) => new Response(JSON.stringify({ message }), { status: statut, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
 
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return repondre(405, 'Méthode non autorisée');
-  const cle = (Deno.env.get('FEDAPAY_SECRET_KEY') || '').trim();
+  const cle = choisirCle((n) => Deno.env.get(n));
   const secret = (Deno.env.get('FEDAPAY_WEBHOOK_SECRET') || '').trim();
   if (!cle || !secret) return repondre(503, 'Webhook non configuré');
   const brut = await req.text();
