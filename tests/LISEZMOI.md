@@ -10,6 +10,7 @@ npm ci
 npm test              # moteur (32 cas identiques au code d'origine), cochage, import Excel, irradiation, onduleurs, assistant, secrets
 npm run test:accueil  # page d'accueil (structure + captures) — nécessite Google Chrome
 npm run test:parcours # parcours dans Chrome : connexion sans blocage, cochage, irradiation, 6 étapes, retour arrière, isolation entre comptes
+npm run test:langues  # même projet en français et en anglais : mêmes résultats, aucun texte français oublié (textes : ../langue-en.js)
 DENO=/chemin/deno npm run test:serveur   # VRAIES fonctions serveur (assistant Gemini, lire-fiche, creer-compte, irradiation) contre un faux Supabase
 DENO=/chemin/deno npm run test:paiement  # abonnement et paiement vérifiés par le serveur, de bout en bout (FedaPay simulé)
 ```

@@ -22,7 +22,13 @@ const STRUCT = require('./references/accueil/structure.json');
 const EMPREINTES = require('./references/accueil/empreintes.json');
 const STRICT_VISUEL = process.env.ACCUEIL_VISUEL_STRICT === '1';
 
-const sha = (f) => crypto.createHash('sha256').update(fs.readFileSync(path.join(RACINE, f))).digest('hex');
+// Seul ajout accepté depuis la référence : les deux scripts du choix Français / English
+const SCRIPTS_LANGUE = '    <script src="langue-en.js"></script>\n    <script src="langue.js"></script>\n';
+const sha = (f) => {
+  let c = fs.readFileSync(path.join(RACINE, f));
+  if (f === 'index.html') c = c.toString('utf8').replace(SCRIPTS_LANGUE, '');
+  return crypto.createHash('sha256').update(c).digest('hex');
+};
 
 test('Fichiers de la page d\'accueil identiques', () => {
   for (const [f, h] of Object.entries(EMPREINTES)) assert.equal(sha(f), h, f + ' a changé');
