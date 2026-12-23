@@ -20,7 +20,7 @@ async function ouvrirAccueil(fn) {
   }
 }
 
-// Structure et textes visibles : bannière, logo, titres, « Bienvenue », 3 cartes, contacts
+// Structure et textes visibles : logo, titres, 3 cartes, tarifs, contacts
 async function structureAccueil(page) {
   return page.evaluate(() => {
     const t = (s) => Array.from(document.querySelectorAll(s)).map((e) => e.textContent.replace(/\s+/g, ' ').trim());
@@ -28,10 +28,9 @@ async function structureAccueil(page) {
     return {
       titreOnglet: document.title,
       logo: a('header img#logo', 'src'),
-      entete: t('header h1, header h2, header p'),
-      bienvenue: t('body > h3'),
-      cartes: Array.from(document.querySelectorAll('main.cards a.card')).map((c) => ({ lien: c.getAttribute('href'), texte: c.textContent.replace(/\s+/g, ' ').trim() })),
-      contact: t('footer h3'),
+      titres: t('h1, h2, h3'),
+      cartes: Array.from(document.querySelectorAll('.cards a.card')).map((c) => ({ lien: c.getAttribute('href'), texte: c.textContent.replace(/\s+/g, ' ').trim() })),
+      tarifs: t('#tarifs .pack dl div'),
       liensContact: a('footer .contact a', 'href'),
       textesContact: t('footer .contact a'),
       pied: t('footer small')

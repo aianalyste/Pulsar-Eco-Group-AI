@@ -1,43 +1,53 @@
 {
   "titreOnglet": "Pulsar Eco Group",
   "logo": [
-    "images/Pulsar Icon.jpeg"
+    "images/accueil/logo.jpg"
   ],
-  "entete": [
-    "Pulsar Eco Group",
-    "Plateforme IA de Dimensionnement Solaire",
-    "Ménages · Entreprises · Agriculture — Partout en Afrique"
-  ],
-  "bienvenue": [
-    "Bienvenue — Choisissez votre profil"
+  "titres": [
+    "Dimensionnez votre installation solaire en six étapes",
+    "Choisissez votre profil",
+    "Ménage",
+    "Entreprises & Institutions",
+    "Module Agricole",
+    "De vos appareils à un rapport prêt à remettre",
+    "Payez pour la durée dont vous avez besoin",
+    "Pack Étudiant",
+    "Pack Professionnel",
+    "Contactez-nous"
   ],
   "cartes": [
     {
-      "lien": "agri.html",
-      "texte": "🌱 Module Agricole Pompage solaire & irrigation"
+      "lien": "menage.html",
+      "texte": "Ménage Installation domestique Commencer"
     },
     {
       "lien": "entreprise.html",
-      "texte": "🏢 Entreprises & Institutions Écoles, cliniques, PME, industries"
+      "texte": "Entreprises & Institutions Écoles, cliniques, PME, industries Commencer"
     },
     {
-      "lien": "menage.html",
-      "texte": "🏡 Ménage Installation domestique"
+      "lien": "agri.html",
+      "texte": "Module Agricole Pompage solaire & irrigation Commencer"
     }
   ],
-  "contact": [
-    "Contactez-nous"
+  "tarifs": [
+    "1 Heure500 FCFA",
+    "1 Jour1 000 FCFA",
+    "1 Semaine4 500 FCFA",
+    "1 Mois14 000 FCFA",
+    "1 Jour1 000 FCFA",
+    "1 Semaine5 000 FCFA",
+    "1 Mois15 000 FCFA"
   ],
   "liensContact": [
-    "https://www.facebook.com/profile.php?id=100063567024819",
     "https://wa.me/22892196727",
+    "https://www.facebook.com/profile.php?id=100063567024819",
     "tel:+22892196727",
     "tel:+22890104393",
     "tel:+22893775800"
   ],
   "textesContact": [
-    "Facebook",
     "WhatsApp",
+    "Facebook",
     "+228 92 19 67 27",
     "+228 90 10 43 93",
     "+228 93 77 58 00"
