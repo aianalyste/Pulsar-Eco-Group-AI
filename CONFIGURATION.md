@@ -35,6 +35,7 @@ Les anciennes clés FedaPay et Firebase sont encore visibles dans l'historique G
 3. `supabase/migrations/20261130000003_pulsar_comptes_irradiation.sql` — **nouveau** : création de compte immédiate + cache d'irradiation
 4. `supabase/migrations/20261223000004_pulsar_abonnements.sql` — **nouveau** : abonnements et paiements vérifiés par le serveur
 5. `supabase/migrations/20261223000005_pulsar_pack_etudiant.sql` — **nouveau** : pack Étudiant
+6. `supabase/migrations/20261224000006_pulsar_suivi_ventes.sql` — **nouveau** : reçus et suivi des ventes
 
 ---
 
@@ -178,6 +179,12 @@ L'accès dépend du **compte** du client, plus de son téléphone. Le serveur in
 ### Limite à connaître
 
 Les fichiers de calcul (`moteur.js`, catalogues) sont envoyés au navigateur : une personne très technique peut encore les télécharger et les lancer hors du site. Les comptes, projets, paiements, l'assistant IA et la lecture de fiche sont protégés par le serveur.
+
+### Reçus et suivi des ventes
+
+- Chaque client télécharge ses reçus dans **Mes paiements**. Un paiement de test donne un reçu marqué « PAIEMENT DE TEST ».
+- **Suivi des ventes** n'apparaît que pour les comptes administrateurs, et la base refuse les autres. Dans **SQL Editor** : `select public.pulsar_nommer_admin('moi@exemple.com');` (pour retirer : `select public.pulsar_nommer_admin('moi@exemple.com', false);`). Le compte doit aussi avoir un accès actif, par exemple `select public.pulsar_accorder_acces('moi@exemple.com');`.
+- Ordre de mise en service : migration 6, puis la fonction `paiement`, puis le site.
 
 ---
 

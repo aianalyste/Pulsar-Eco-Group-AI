@@ -6,21 +6,25 @@
 // ================================================================
 
 var _projetsCache = [];
-var SECTIONS_TDB = ['accueil', 'nouveau', 'projets', 'historique', 'statistiques'];
+var SECTIONS_TDB = ['accueil', 'nouveau', 'projets', 'historique', 'statistiques', 'paiements', 'ventes'];
 // Blocs affichés pour chaque entrée du menu latéral
 var BLOCS_TDB = {
   accueil: ['tdb-accueil', 'tdb-nouveau', 'tdb-recents-section'],
   nouveau: ['tdb-nouveau', 'tdb-recents-section'],
   projets: ['tdb-projets'],
   historique: ['tdb-historique'],
-  statistiques: ['tdb-statistiques']
+  statistiques: ['tdb-statistiques'],
+  paiements: ['tdb-paiements'],
+  ventes: ['tdb-ventes']
 };
 var TITRES_TDB = {
   accueil: ['Tableau de bord', 'Vue d\'ensemble de vos projets solaires'],
   nouveau: ['Nouveau projet', 'Donnez un nom au projet, choisissez le type, puis suivez les 6 étapes'],
   projets: ['Mes projets', 'Ouvrir, dupliquer, renommer ou supprimer vos projets'],
   historique: ['Historique', 'Toutes les versions enregistrées de vos projets'],
-  statistiques: ['Statistiques', 'Chiffres clés de votre compte']
+  statistiques: ['Statistiques', 'Chiffres clés de votre compte'],
+  paiements: ['Mes paiements', 'Vos abonnements payés et vos reçus'],
+  ventes: ['Suivi des ventes', 'Vos clients, leurs abonnements et vos recettes']
 };
 
 // Espace connecté : menu latéral fixe + fond uni (sans la photo de panneaux)
@@ -53,6 +57,8 @@ function afficherTableauDeBord(section, depuisHistorique) {
   if (!depuisHistorique) history.pushState({ ecran: 'dashboard', section: section }, '');
   if (section === 'accueil' || section === 'nouveau' || section === 'projets' || section === 'statistiques') chargerProjetsTdb(section);
   if (section === 'historique') afficherHistorique();
+  if (section === 'paiements') afficherMesPaiements();
+  if (section === 'ventes') afficherSuiviVentes();
   if (section === 'nouveau' || section === 'accueil') {
     var sel = document.getElementById('nouveau-projet-type');
     if (sel && !sel.getAttribute('data-init')) { sel.value = TYPE_MODULE_PAGE; sel.setAttribute('data-init', '1'); }

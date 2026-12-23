@@ -261,3 +261,20 @@ body.app-connecte #villeInput { box-sizing: border-box; width: 100%; margin: 4px
 #form-etudiant .etu-declaration { display: flex; gap: 9px; align-items: flex-start; font-weight: 400; margin: 14px 0; }
 #form-etudiant .etu-declaration input { width: auto; margin: 3px 0 0; flex: none; }
 #form-etudiant .abo-plan { justify-content: center; }
+
+/* ===== Paiements, reçus et suivi des ventes ===== */
+.menu-carte[hidden] { display: none; }
+.table-defile { overflow-x: auto; }
+.recu-nom { max-width: 420px; margin-bottom: 14px; }
+.recu-nom label { display: block; text-align: left; font-size: .82rem; font-weight: 600; margin-bottom: 5px; }
+.recu-nom input { width: 100%; box-sizing: border-box; }
+.badge-test { display: inline-block; border-radius: 5px; padding: 1px 7px; font-size: .72rem; font-weight: 700; background: #fff3e0; color: #8a4b00; }
+#recu-propose { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 14px; padding: 12px 16px; border-radius: 10px; background: #e8f5e9; border: 1px solid #a5d6a7; color: #1b5e20; font-weight: 600; }
+#recu-propose button { font: inherit; padding: 8px 14px; border: 0; border-radius: 8px; background: #2e7d32; color: #fff; cursor: pointer; }
+.ventes-titre { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 26px; }
+.ventes-titre h3 { margin: 0; flex: 1 1 auto; }
+.ventes-titre input { max-width: 240px; }
+#ventes-contenu .barre-val { width: auto; min-width: 110px; }
+.acces-actif { color: #1b5e20; font-weight: 600; }
+.acces-termine { color: #5f6b76; }
+#ventes-contenu .chiffre span { font-size: 1.25rem; white-space: nowrap; }

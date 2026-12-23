@@ -1213,5 +1213,9 @@ function afficherRapport() {
 
 function genererPDF() {
   if (!ETAT.sectionsRapport) { alert('Lancez d\'abord l\'analyse IA.'); return; }
-  genererPDFDepuisSections(ETAT.sectionsRapport, ETAT.contexteRapport);
+  var b = document.getElementById('btn-pdf');
+  b.disabled = true;
+  genererPDFDepuisSections(ETAT.sectionsRapport, ETAT.contexteRapport, ETAT.resultatFinal)
+    .catch(function (e) { console.error(e); alert('Le PDF n\'a pas pu être créé. Vérifiez votre connexion internet puis réessayez.'); })
+    .then(function () { b.disabled = false; });
 }

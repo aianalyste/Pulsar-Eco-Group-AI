@@ -37,7 +37,8 @@ function enregistrerAcces(a) {
   var u = utilisateurActuel();
   // Durée restante calculée avec l'horloge du serveur : l'heure du téléphone peut être fausse
   var fin = a.expire_le ? Date.now() + (Date.parse(a.expire_le) - Date.parse(a.maintenant)) : null;
-  ACCES = { uid: u ? u.id : null, actif: !!a.actif, gratuit: !!a.gratuit, fin: fin };
+  ACCES = { uid: u ? u.id : null, actif: !!a.actif, gratuit: !!a.gratuit, admin: !!a.admin, fin: fin };
+  montrerMenuAdmin(ACCES.admin);
   clearTimeout(_minuterieAcces);
   if (ACCES.actif && !ACCES.gratuit && fin) {
     // Dernier enregistrement un peu avant la fin, puis nouvelle vérification
@@ -58,6 +59,7 @@ function finAccesProche() {
 // Déconnexion : rien de l'accès précédent ne reste en mémoire
 function oublierAcces() {
   ACCES = null; _verification = null; _paiementEnCours = false;
+  montrerMenuAdmin(false);
   clearTimeout(_minuterieAcces);
   fermerEcranAbonnement();
 }
@@ -270,7 +272,7 @@ function confirmerPaiement(suite, essai) {
     if ((utilisateurActuel() || {}).id !== uid) return;
     if (r.enAttente && essai < 6) { setTimeout(function () { if (document.getElementById('ecran-abonnement')) confirmerPaiement(suite, essai + 1); }, 4000); return; }
     occuperAbonnement(false);
-    if (enregistrerAcces(r.acces).actif) { fermerEcranAbonnement(); (suite || _suiteAbonnement)(); return; }
+    if (enregistrerAcces(r.acces).actif) { fermerEcranAbonnement(); (suite || _suiteAbonnement)(); if (r.confirmes) proposerRecu(); return; }
     messageAbonnement(r.enAttente
       ? 'Votre paiement est encore en cours chez l\'opérateur. Validez-le sur votre téléphone, puis cliquez sur « J\'ai déjà payé : vérifier ».'
       : 'Aucun paiement confirmé pour ce compte. Si vous avez été débité, écrivez-nous sur WhatsApp au +228 92 19 67 27.', 'erreur');

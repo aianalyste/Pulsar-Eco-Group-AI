@@ -19,7 +19,7 @@ DENO=/chemin/deno npm run test:paiement  # abonnement et paiement vérifiés par
 
 Pages des modules : `agri.html` et `entreprise.html` sont générées depuis `menage.html` (`npm run pages`).
 
-Base de données : `sql/test-securite.sql` et `sql/test-comptes-irradiation.sql` vérifient la sécurité par utilisateur sur un PostgreSQL local (`psql -f sql/stub-supabase.sql -f ../supabase/migrations/20261129000001_pulsar_base.sql -f ../supabase/migrations/20261130000003_pulsar_comptes_irradiation.sql -f ../supabase/migrations/20261223000004_pulsar_abonnements.sql -f ../supabase/migrations/20261223000005_pulsar_pack_etudiant.sql -f sql/test-securite.sql -f sql/test-comptes-irradiation.sql -f sql/test-abonnements.sql -f sql/test-etudiants.sql`).
+Base de données : `sql/test-securite.sql` et `sql/test-comptes-irradiation.sql` vérifient la sécurité par utilisateur sur un PostgreSQL local (`psql -f sql/stub-supabase.sql -f ../supabase/migrations/20261129000001_pulsar_base.sql -f ../supabase/migrations/20261130000003_pulsar_comptes_irradiation.sql -f ../supabase/migrations/20261223000004_pulsar_abonnements.sql -f ../supabase/migrations/20261223000005_pulsar_pack_etudiant.sql -f ../supabase/migrations/20261224000006_pulsar_suivi_ventes.sql -f sql/test-securite.sql -f sql/test-comptes-irradiation.sql -f sql/test-abonnements.sql -f sql/test-etudiants.sql -f sql/test-ventes.sql`).
 
 `references/moteur-reference-initiale-aca63fa.json` est la référence du code d'origine : le prédimensionnement, les résultats et le rapport des 32 cas doivent y rester identiques.
 
@@ -31,7 +31,7 @@ Base de données : `sql/test-securite.sql` et `sql/test-comptes-irradiation.sql`
 | --- | --- |
 | `references/moteur-reference.json` | Empreinte de `moteur.js` et `coeff-demarrage.js` ; constantes ; 32 cas (prédimensionnement, recommandation, dimensionnement complet, valeurs du rapport) ; profils horaires ; arrangements ; coefficients |
 | `references/accueil/` | Captures ordinateur / tablette / mobile, structure et textes, empreintes de `index.html`, `style.css`, logo |
-| `references/rapports-avant/` | Rapports PDF générés par le `rapport.js` actuel : liste courte et longue pour chaque module (sans la vue 3D) |
+| `references/rapports-avant/` | Rapports PDF de l'ancienne mise en page (avant `rapport-pdf.js`) : liste courte et longue pour chaque module (sans la vue 3D) |
 
 ## Si un test échoue
 

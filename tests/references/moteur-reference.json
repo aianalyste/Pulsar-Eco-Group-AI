@@ -1,8 +1,8 @@
 {
  "_info": {
   "description": "Résultats du moteur de calcul PULSAR figés avant toute évolution. Ne pas modifier à la main.",
-  "figeLe": "2026-11-29T19:05:54.564Z",
-  "motif": "29/11/2026 — demande du client : catalogue d'onduleurs enrichi (liste client + modèles vérifiés) et échappement HTML dans rapport.js. Moteur (moteur.js, coeff-demarrage.js) et résultats de dimensionnement des 32 cas identiques à la référence initiale (commit aca63fa)."
+  "figeLe": "2026-12-23T23:34:21.664Z",
+  "motif": "23/12/2026, demande de ING : rapport PDF plus soigné. La mise en page PDF quitte rapport.js pour rapport-pdf.js ; valeurs du rapport et calculs inchangés."
  },
  "empreintes": {
   "moteur": {
@@ -11,7 +11,7 @@
   },
   "surveilles": {
    "catalogues.js": "e98ad42619a4fca4cfe5ff8ebd42a0a589733bf446cc029ab7d0908cbe2b9987",
-   "rapport.js": "0194362c327b6a868d3d6c1f9e7d6ad804b14581c70509440aff5d10f356aa64",
+   "rapport.js": "6ba75f47e10b9ad16c3bd09516ce4b5838ae312c7ff221b0210c90f09844acfd",
    "ville-data.js": "3e4ffda45b29dda320c5f15fe63e465d30e7bbed417bf80c3cb7ec9a7878985c"
   }
  },

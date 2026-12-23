@@ -1,13 +1,13 @@
 // ================================================================
 //  FONCTION SERVEUR « paiement » — abonnement payé par FedaPay
 //  { action: 'creer', plan, retour } → { url } : page de paiement FedaPay
-//  { action: 'verifier' }           → { acces, enAttente } : interroge FedaPay
+//  { action: 'verifier' }           → { acces, enAttente, confirmes } : interroge FedaPay
 //     pour les paiements récents du compte et ouvre l'accès si c'est payé.
 //  GET → { mode } : 'test' (clé sandbox), 'reel', 'inconnu' ou 'absent' ; jamais la clé.
 //  Le prix et la durée viennent de la table pulsar_plans, jamais du navigateur.
 //  ⚠️ Secret à créer dans Supabase > Edge Functions > Secrets : FEDAPAY_SECRET_KEY
 //  Essais : FEDAPAY_SANDBOX_KEY, prioritaire tant qu'il existe. Le supprimer pour encaisser en réel.
-//  Nécessite la migration 4.
+//  Nécessite les migrations 4 et 6.
 //  Déploiement : supabase functions deploy paiement --no-verify-jwt
 //  Pack étudiant (migration 5) : établissement, numéro et déclaration demandés au 1er achat.
 // ================================================================
@@ -61,7 +61,7 @@ async function creer(req: Request, u: any, cle: string, corps: any): Promise<Res
     if (refus) return reponseJson(req, { code: refus.code, erreur: refus.erreur }, refus.statut);
   }
 
-  const paiement: any = sansErreur(await admin.from('paiements').insert({ uid: u.user.id, plan_id: plan.id, montant: plan.prix, duree: plan.duree }).select('id').single());
+  const paiement: any = sansErreur(await admin.from('paiements').insert({ uid: u.user.id, plan_id: plan.id, montant: plan.prix, duree: plan.duree, mode: modeCle(cle) }).select('id').single());
   const t = await creerTransaction(cle, { montant: plan.prix, description: 'Pulsar Eco Group — ' + (plan.pack === 'etudiant' ? 'Étudiant' : 'Professionnel') + ' — ' + plan.libelle, retour, email: u.user.email, paiementId: paiement.id });
   // Le numéro FedaPay est enregistré AVANT d'envoyer le client payer
   sansErreur(await admin.from('paiements').update({ fedapay_id: t.id }).eq('id', paiement.id));
@@ -102,5 +102,5 @@ async function verifier(req: Request, u: any, cle: string): Promise<Response> {
     } catch (e) { echec = e; console.error(e); }      // un paiement illisible n'empêche pas de vérifier les autres
   }
   if (echec && !valides) throw echec;
-  return reponseJson(req, { acces: sansErreur(await u.sb.rpc('pulsar_mon_acces')), enAttente });
+  return reponseJson(req, { acces: sansErreur(await u.sb.rpc('pulsar_mon_acces')), enAttente, confirmes: valides });
 }
