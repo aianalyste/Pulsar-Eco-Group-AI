@@ -45,7 +45,7 @@ async function creer(req: Request, u: any, cle: string, corps: any): Promise<Res
   const admin = clientAdmin();
   const retour = adresseRetour(corps.retour, req.headers.get('Origin'));
   if (!retour) return reponseJson(req, { code: 'erreur', erreur: 'Adresse de retour invalide' }, 400);
-  const plan: any = sansErreur(await admin.from('pulsar_plans').select('id,libelle,prix,duree').eq('id', String(corps.plan || '')).eq('actif', true).maybeSingle());
+  const plan: any = sansErreur(await admin.from('pulsar_plans').select('id,pack,libelle,prix,duree').eq('id', String(corps.plan || '')).eq('actif', true).maybeSingle());
   if (!plan) return reponseJson(req, { code: 'plan_inconnu', erreur: 'Cette formule n\'existe pas.' }, 400);
 
   const depuis = new Date(Date.now() - 3600_000).toISOString();
@@ -53,7 +53,7 @@ async function creer(req: Request, u: any, cle: string, corps: any): Promise<Res
   if (recents.length >= LIMITE_PAIEMENTS_PAR_HEURE) return reponseJson(req, { code: 'trop_de_demandes', erreur: 'Trop d\'essais de paiement. Réessayez dans une heure.' }, 429);
 
   const paiement: any = sansErreur(await admin.from('paiements').insert({ uid: u.user.id, plan_id: plan.id, montant: plan.prix, duree: plan.duree }).select('id').single());
-  const t = await creerTransaction(cle, { montant: plan.prix, description: 'Pulsar Eco Group — ' + plan.libelle, retour, email: u.user.email, paiementId: paiement.id });
+  const t = await creerTransaction(cle, { montant: plan.prix, description: 'Pulsar Eco Group — ' + (plan.pack === 'etudiant' ? 'Étudiant' : 'Professionnel') + ' — ' + plan.libelle, retour, email: u.user.email, paiementId: paiement.id });
   // Le numéro FedaPay est enregistré AVANT d'envoyer le client payer
   sansErreur(await admin.from('paiements').update({ fedapay_id: t.id }).eq('id', paiement.id));
   return reponseJson(req, { url: t.url });

@@ -3,8 +3,8 @@
 reset role;
 insert into auth.users (id, email) values ('cccccccc-0000-4000-8000-000000000001', 'Payant@test.tg'), ('cccccccc-0000-4000-8000-000000000002', 'autre@test.tg');
 insert into public.paiements (id, uid, plan_id, montant, duree, fedapay_id) values
-  ('dddddddd-0000-4000-8000-000000000001', 'cccccccc-0000-4000-8000-000000000001', 'heure', 500, interval '1 hour', '9001'),
-  ('dddddddd-0000-4000-8000-000000000002', 'cccccccc-0000-4000-8000-000000000001', 'jour', 1000, interval '24 hours', '9002');
+  ('dddddddd-0000-4000-8000-000000000001', 'cccccccc-0000-4000-8000-000000000001', 'pro_jour', 1000, interval '24 hours', '9001'),
+  ('dddddddd-0000-4000-8000-000000000002', 'cccccccc-0000-4000-8000-000000000001', 'pro_semaine', 5000, interval '7 days', '9002');
 
 set role authenticated;
 select set_config('request.jwt.claim.sub', 'cccccccc-0000-4000-8000-000000000001', false);
@@ -30,9 +30,9 @@ do $$ declare a timestamptz; b timestamptz; begin
   a := public.pulsar_valider_paiement('9001');
   b := public.pulsar_valider_paiement('9001');
   if a <> b then raise exception 'paiement compté deux fois'; end if;
-  if a <> now() + interval '1 hour' then raise exception 'durée incorrecte'; end if;
+  if a <> now() + interval '24 hours' then raise exception 'durée incorrecte'; end if;
   b := public.pulsar_valider_paiement('9002');
-  if b <> a + interval '24 hours' then raise exception 'le renouvellement ne s''ajoute pas au temps restant'; end if;
+  if b <> a + interval '7 days' then raise exception 'le renouvellement ne s''ajoute pas au temps restant'; end if;
   raise notice 'OK  serveur : paiement compté une seule fois, renouvellement ajouté';
 end $$;
 
@@ -67,7 +67,7 @@ end $$;
 reset role;
 do $$ begin
   raise notice 'OK  %', public.pulsar_accorder_acces('autre@TEST.tg');
-  raise notice 'OK  %', public.pulsar_accorder_acces('payant@test.tg', 'mois');
+  raise notice 'OK  %', public.pulsar_accorder_acces('payant@test.tg', 'pro_mois');
   if not (select gratuit from public.abonnements where uid = 'cccccccc-0000-4000-8000-000000000002') then raise exception 'accès gratuit non enregistré'; end if;
   perform public.pulsar_retirer_acces('autre@test.tg');
   if (select gratuit from public.abonnements where uid = 'cccccccc-0000-4000-8000-000000000002') then raise exception 'accès non retiré'; end if;

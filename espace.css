@@ -240,6 +240,7 @@ body.app-connecte #villeInput { box-sizing: border-box; width: 100%; margin: 4px
 /* ===== Abonnement ===== */
 #ecran-abonnement .abo-boite { max-width: 430px; margin: 14px auto; background: #fff; border-radius: 16px; padding: 24px; box-shadow: 0 10px 30px rgba(13, 34, 68, .18); box-sizing: border-box; text-align: left; }
 #ecran-abonnement h2 { margin: 0 0 6px; color: var(--peg-bleu-fonce); text-align: left; }
+#ecran-abonnement h3 { margin: 14px 0 8px; color: var(--peg-bleu-fonce); font-size: 1rem; text-align: left; text-decoration: none; }
 #ecran-abonnement p { margin: 0 0 10px; color: #37474f; font-size: .9rem; }
 #ecran-abonnement .abo-compte { overflow-wrap: anywhere; }
 #ecran-abonnement button { width: 100%; margin: 0; padding: 12px 14px; border-radius: 10px; border: 1.5px solid #c5d1dd; background: #fff; color: var(--peg-bleu-fonce); font-size: .95rem; cursor: pointer; }

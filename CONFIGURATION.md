@@ -154,17 +154,18 @@ L'accès dépend du **compte** du client, plus de son téléphone. Le serveur in
 2. **SQL Editor** : redonnez l'accès aux personnes concernées (compte gratuit, client qui a déjà payé). Elles doivent d'abord avoir un compte sur le site :
    ```sql
    select public.pulsar_accorder_acces('client@exemple.com');          -- illimité
-   select public.pulsar_accorder_acces('client@exemple.com', 'mois');  -- heure, jour, semaine, mois ou annee
+   select public.pulsar_accorder_acces('client@exemple.com', 'pro_mois');  -- pro_jour, pro_semaine ou pro_mois
    select public.pulsar_retirer_acces('client@exemple.com');           -- retirer
    ```
 3. **Edge Functions > Secrets** : créez `FEDAPAY_SECRET_KEY` avec une clé **neuve** (l'ancienne est visible dans l'historique GitHub : révoquez-la chez FedaPay). Une clé `sk_sandbox_…` passe automatiquement en mode test : à ne pas laisser en production, les faux paiements ouvriraient l'accès.
 4. Déployez `paiement`, `fedapay-webhook`, `assistant` et `lire-fiche` (section 3).
 5. **FedaPay > Webhooks** : ajoutez `https://VOTRE_REF_PROJET.supabase.co/functions/v1/fedapay-webhook`, événement `transaction.approved`, puis copiez son secret dans le secret Supabase `FEDAPAY_WEBHOOK_SECRET`. L'accès s'ouvre ainsi même si le client ferme la page juste après avoir payé.
-6. Publiez le site, puis faites un vrai paiement « 1 Heure » pour contrôler.
+6. Publiez le site, puis faites un vrai paiement « 1 Jour » pour contrôler.
 
 ### Au quotidien
 
 - **Changer un prix** : Supabase > Table Editor > `pulsar_plans`, colonne `prix`. Le site l'affiche tout de suite.
+- **Packs** : la colonne `pack` vaut `professionnel` ou `etudiant`. Le pack étudiant apparaît sur le site dès qu'une formule `etudiant` existe dans cette table.
 - **Voir les paiements** : table `paiements` (`statut` = `valide` quand FedaPay a confirmé). **Voir les abonnés** : table `abonnements`.
 - **Abonnement terminé** : les projets du client sont conservés ; il les retrouve en renouvelant.
 - **Remboursement** : il ne coupe pas un accès déjà ouvert ; utilisez `pulsar_retirer_acces`.

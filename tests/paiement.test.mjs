@@ -19,7 +19,7 @@ let denoOk = true;
 try { execFileSync(DENO, ['--version'], { stdio: 'ignore' }); } catch { denoOk = false; }
 const FAUX = 'https://faux-projet.supabase.co';
 const SECRET_WEBHOOK = 'wh_test_123';
-const PRIX = { heure: [500, 3600e3, '1 Heure'], mois: [15000, 30 * 86400e3, '1 Mois'] };
+const PRIX = { pro_jour: [1000, 86400e3, '1 Jour'], pro_mois: [15000, 30 * 86400e3, '1 Mois'] };
 
 const uidDe = (auth) => { try { return JSON.parse(Buffer.from(String(auth).split('.')[1], 'base64url')).sub; } catch { return null; } };
 function jwt(sub, email) {
@@ -62,7 +62,7 @@ function fauxSupabase(etat) {
     if (u.pathname === '/auth/v1/user') return uid ? [200, { id: uid, email: uid.slice(3), aud: 'authenticated', role: 'authenticated' }] : [401, { code: 401, msg: 'invalid JWT' }];
     if (u.pathname === '/auth/v1/logout') return [204];
     if (u.pathname === '/rest/v1/pulsar_plans') {
-      const l = Object.entries(PRIX).map(([id, p]) => ({ id, libelle: p[2], prix: p[0], duree: id })).filter((p) => !eq('id') || p.id === eq('id'));
+      const l = Object.entries(PRIX).map(([id, p]) => ({ id, pack: 'professionnel', libelle: p[2], prix: p[0], duree: id })).filter((p) => !eq('id') || p.id === eq('id'));
       return seul ? (l[0] ? [200, l[0]] : [406, { code: 'PGRST116', details: 'The result contains 0 rows', message: '' }]) : [200, l];
     }
     if (u.pathname === '/rest/v1/paiements') {
@@ -118,10 +118,10 @@ test('Abonnement vérifié par le serveur, de bout en bout', { skip: !denoOk && 
 
     await t.test('serveur : prix imposé, session et adresse de retour contrôlées', async () => {
       const retour = 'https://site.test/menage.html?x=1';
-      assert.equal((await paiement(null, { action: 'creer', plan: 'mois', retour })).statut, 401);
+      assert.equal((await paiement(null, { action: 'creer', plan: 'pro_mois', retour })).statut, 401);
       assert.equal((await paiement('a@t.tg', { action: 'creer', plan: 'inconnu', retour })).statut, 400);
-      assert.equal((await paiement('a@t.tg', { action: 'creer', plan: 'mois', retour: 'https://pirate.test/' })).statut, 400);
-      const r = await paiement('a@t.tg', { action: 'creer', plan: 'mois', retour, prix: 1, montant: 1 });
+      assert.equal((await paiement('a@t.tg', { action: 'creer', plan: 'pro_mois', retour: 'https://pirate.test/' })).statut, 400);
+      const r = await paiement('a@t.tg', { action: 'creer', plan: 'pro_mois', retour, prix: 1, montant: 1 });
       assert.equal(r.statut, 200, JSON.stringify(r.corps));
       const tx = Object.values(etat.tx).pop();
       assert.equal(tx.amount, 15000, 'le prix envoyé par le navigateur est ignoré');
@@ -140,7 +140,7 @@ test('Abonnement vérifié par le serveur, de bout en bout', { skip: !denoOk && 
     });
 
     await t.test('webhook : signature fausse ou ancienne refusée, événement mensonger sans effet, vrai paiement validé', async () => {
-      await paiement('b@t.tg', { action: 'creer', plan: 'heure', retour: 'https://site.test/agri.html' });
+      await paiement('b@t.tg', { action: 'creer', plan: 'pro_jour', retour: 'https://site.test/agri.html' });
       const tx = Object.values(etat.tx).pop(), evt = { name: 'transaction.approved', entity: { id: tx.id, status: 'approved' } };
       assert.equal(await webhook(evt, { secret: 'faux' }), 401);
       assert.equal(await webhook(evt, { ts: Math.floor(Date.now() / 1000) - 3600 }), 401);
@@ -178,7 +178,7 @@ test('Abonnement vérifié par le serveur, de bout en bout', { skip: !denoOk && 
         await page.evaluate(() => { localStorage.setItem('peg_user', JSON.stringify({ gratuit: true, expiration: 9e15 })); sessionStorage.setItem('peg_free_access', '1'); });
         await page.click('a[href="menage.html"]');
         await connecter(page);
-        await page.waitForSelector('#ecran-abonnement .abo-plan[data-plan="heure"]');
+        await page.waitForSelector('#ecran-abonnement .abo-plan[data-plan="pro_jour"]');
         assert.equal(await page.isVisible('#ecran-dashboard'), false);
         if (process.env.CAPTURES) await page.screenshot({ path: process.env.CAPTURES + '/abonnement.png' });
         await page.goto(url + '/menage.html?id=1&status=approved');        // faux retour de paiement
@@ -189,10 +189,10 @@ test('Abonnement vérifié par le serveur, de bout en bout', { skip: !denoOk && 
 
         // Paiement refusé malgré « status=approved » dans l'adresse, puis paiement réel
         etat.reponseFedapay = 'declined';
-        await page.click('.abo-plan[data-plan="heure"]');
+        await page.click('.abo-plan[data-plan="pro_jour"]');
         await page.waitForSelector('#abo-message.abo-erreur');
         etat.reponseFedapay = 'approved';
-        await page.click('.abo-plan[data-plan="heure"]');
+        await page.click('.abo-plan[data-plan="pro_jour"]');
         await page.waitForSelector('#ecran-dashboard', { state: 'visible' });
         assert.match(await page.textContent('#menu-echeance'), /Accès jusqu'au/);
         assert.equal(new URL(page.url()).search, '');
@@ -200,9 +200,9 @@ test('Abonnement vérifié par le serveur, de bout en bout', { skip: !denoOk && 
 
         // Prolonger : le temps s'ajoute
         const avant = etat.acces['id-kossi@t.tg'];
-        await page.click('#menu-echeance'); await page.click('.abo-plan[data-plan="heure"]');
+        await page.click('#menu-echeance'); await page.click('.abo-plan[data-plan="pro_jour"]');
         await page.waitForSelector('#ecran-dashboard', { state: 'visible' });
-        assert.equal(etat.acces['id-kossi@t.tg'], avant + 3600e3);
+        assert.equal(etat.acces['id-kossi@t.tg'], avant + 86400e3);
 
         // Autre téléphone : même compte, accès retrouvé sans repayer
         const ctx2 = await ctx.browser().newContext(); 

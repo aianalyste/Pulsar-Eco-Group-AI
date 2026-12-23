@@ -12,21 +12,22 @@
 
 -- ---------------------------------------------------------------
 --  1. FORMULES : le prix et la durée viennent d'ici, jamais du navigateur
+--     Deux packs : professionnel et étudiant. Le pack étudiant n'apparaît
+--     sur le site qu'une fois ses formules ajoutées ici.
 -- ---------------------------------------------------------------
 create table if not exists public.pulsar_plans (
   id       text primary key,
+  pack     text not null check (pack in ('professionnel', 'etudiant')),
   libelle  text not null,
   prix     integer not null check (prix > 0),      -- FCFA (XOF)
   duree    interval not null check (duree > interval '0'),
   ordre    smallint not null default 0,
   actif    boolean not null default true
 );
-insert into public.pulsar_plans (id, libelle, prix, duree, ordre) values
-  ('heure',   '1 Heure',   500,    interval '1 hour',    1),
-  ('jour',    '1 Jour',    1000,   interval '24 hours',  2),
-  ('semaine', '1 Semaine', 3000,   interval '7 days',    3),
-  ('mois',    '1 Mois',    15000,  interval '30 days',   4),
-  ('annee',   '1 An',      100000, interval '365 days',  5)
+insert into public.pulsar_plans (id, pack, libelle, prix, duree, ordre) values
+  ('pro_jour',    'professionnel', '1 Jour',    1000,  interval '24 hours', 1),
+  ('pro_semaine', 'professionnel', '1 Semaine', 5000,  interval '7 days',   2),
+  ('pro_mois',    'professionnel', '1 Mois',    15000, interval '30 days',  3)
 on conflict (id) do nothing;                         -- ne remplace pas un prix que vous auriez modifié
 
 -- ---------------------------------------------------------------
@@ -123,7 +124,7 @@ grant execute on function public.pulsar_valider_paiement(text) to service_role;
 --  5. ACCÈS DONNÉ À LA MAIN — uniquement depuis Supabase > SQL Editor
 --     Le client doit d'abord avoir créé son compte sur le site.
 --       select public.pulsar_accorder_acces('client@exemple.com');          -- illimité
---       select public.pulsar_accorder_acces('client@exemple.com', 'mois');  -- 30 jours
+--       select public.pulsar_accorder_acces('client@exemple.com', 'pro_mois');  -- 30 jours
 --       select public.pulsar_retirer_acces('client@exemple.com');
 -- ---------------------------------------------------------------
 create or replace function public.pulsar_accorder_acces(p_email text, p_plan text default null) returns text

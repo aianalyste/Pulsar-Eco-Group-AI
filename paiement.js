@@ -10,7 +10,7 @@
 //     Supabase > Edge Functions > Secrets : FEDAPAY_SECRET_KEY
 // ================================================================
 
-var EMOJIS_PLANS = { heure: '⏱️', jour: '📅', semaine: '📆', mois: '🗓️', annee: '🏆' };
+var PACKS = { professionnel: '💼 Pack Professionnel', etudiant: '🎓 Pack Étudiant' };
 
 // ---------------------------------------------------------------- Page d'accueil
 // L'accueil laisse passer : la connexion et l'abonnement sont contrôlés dans le module.
@@ -199,16 +199,23 @@ function occuperAbonnement(occupe) {
 }
 
 function chargerPlans() {
-  avecDelai(_sb.from('pulsar_plans').select('id,libelle,prix').order('ordre')).then(function (r) {
+  avecDelai(_sb.from('pulsar_plans').select('id,pack,libelle,prix').order('pack', { ascending: false }).order('ordre')).then(function (r) {
     if (r.error) throw r.error;
     var liste = document.getElementById('abo-plans');
     if (!liste) return;
     liste.innerHTML = '';
+    var pack = null;
     r.data.forEach(function (p) {
+      if (p.pack !== pack) {
+        pack = p.pack;
+        var h = document.createElement('h3');
+        h.textContent = PACKS[pack] || pack;
+        liste.appendChild(h);
+      }
       var b = document.createElement('button');
       b.type = 'button'; b.className = 'abo-plan'; b.setAttribute('data-plan', p.id);
       var nom = document.createElement('span'), prix = document.createElement('strong');
-      nom.textContent = (EMOJIS_PLANS[p.id] || '☀️') + ' ' + p.libelle;
+      nom.textContent = p.libelle;
       prix.textContent = Number(p.prix).toLocaleString('fr-FR') + ' FCFA';
       b.appendChild(nom); b.appendChild(prix);
       b.onclick = function () { payer(p.id); };
