@@ -63,7 +63,19 @@ test('Gemini : modèle retiré (404) → essai automatique du modèle suivant, p
   assert.match(appels[2].url, /recent:generateContent/);
 });
 
-test('Gemini : clé invalide / quota → message clair en français, sans réessayer d\'autres modèles', async () => {
+test('Gemini : modèle saturé (503) ou quota épuisé (429) → modèle suivant ; tous en panne → message clair', async () => {
+  G._reinitialiserModeleRetenu();
+  const sature = { status: 503, json: { error: { code: 503, message: 'The model is overloaded', status: 'UNAVAILABLE' } } };
+  const quota = { status: 429, json: { error: { code: 429, message: 'Resource exhausted', status: 'RESOURCE_EXHAUSTED' } } };
+  const disparu = { status: 404, json: { error: { code: 404, message: 'not found', status: 'NOT_FOUND' } } };
+  let { f } = faux([sature, quota, OK('ok')]);
+  assert.equal((await G.genererTexte({ cle: 'K', modeles: ['a', 'b', 'c'], fetchFn: f, messages: [{ role: 'user', texte: 'x' }] })).modele, 'c');
+  G._reinitialiserModeleRetenu();
+  ({ f } = faux([disparu, sature, disparu]));
+  await assert.rejects(G.genererTexte({ cle: 'K', modeles: ['a', 'b', 'c'], fetchFn: f, messages: [{ role: 'user', texte: 'x' }] }), (e) => e.code === 'service_indisponible');
+});
+
+test('Gemini : clé invalide → message clair, sans réessayer d\'autres modèles ; quota → message clair', async () => {
   G._reinitialiserModeleRetenu();
   let { f, appels } = faux([{ status: 400, json: { error: { code: 400, message: 'API key not valid. Please pass a valid API key.', status: 'INVALID_ARGUMENT', details: [{ reason: 'API_KEY_INVALID' }] } } }]);
   await assert.rejects(G.genererTexte({ cle: 'K', modeles: ['a', 'b'], fetchFn: f, messages: [{ role: 'user', texte: 'x' }] }), (e) => e.code === 'cle_invalide' && /clé Gemini est refusée/.test(e.message));

@@ -89,7 +89,11 @@ let MODELE_RETENU: string | null = null;   // mémorisé tant que la fonction re
 
 export type MessageIA = { role: 'user' | 'assistant'; texte: string; image?: { mimeType: string; base64: string } };
 
-// Appel generateContent avec repli automatique sur le modèle suivant si un modèle n'existe plus
+// Un autre modèle peut répondre : modèle supprimé, saturé (5xx, délai dépassé) ou quota propre à ce modèle épuisé
+const CODES_AUTRE_MODELE = ['modele_indisponible', 'service_indisponible', 'quota'];
+const DELAI_PAR_MODELE = 30_000, DELAI_TOTAL = 90_000;
+
+// Appel generateContent avec repli automatique sur le modèle suivant
 export async function genererTexte(opts: {
   cle: string; modeles: string[]; systeme?: string; messages: MessageIA[];
   maxTokens?: number; json?: boolean; temperature?: number; fetchFn?: typeof fetch;
@@ -109,24 +113,28 @@ export async function genererTexte(opts: {
   if (opts.json) corps.generationConfig.responseMimeType = 'application/json';
 
   const essais = MODELE_RETENU ? [MODELE_RETENU, ...opts.modeles.filter((m) => m !== MODELE_RETENU)] : opts.modeles;
+  const debut = Date.now();
   let derniere: ErreurGemini | null = null;
   for (const modele of essais) {
-    let r: Response;
+    if (Date.now() - debut > DELAI_TOTAL - DELAI_PAR_MODELE) break;
+    let r: Response | null = null;
     try {
       r = await f(`${API}/models/${encodeURIComponent(modele)}:generateContent`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': opts.cle },
         body: JSON.stringify(corps),
+        signal: AbortSignal.timeout(DELAI_PAR_MODELE),
       });
-    } catch (_e) {
-      throw new ErreurGemini('Impossible de joindre Google Gemini depuis le serveur (réseau).', 0, 'reseau');
+    } catch (e) {
+      if ((e as Error).name !== 'TimeoutError') throw new ErreurGemini('Impossible de joindre Google Gemini depuis le serveur (réseau).', 0, 'reseau');
     }
     let j: any = null;
-    try { j = await r.json(); } catch { j = null; }
-    if (r.ok) { MODELE_RETENU = modele; return { texte: texteReponse(j), modele }; }
-    const err = expliquerErreurGemini(r.status, j);
-    if (err.code !== 'modele_indisponible') throw err;   // clé, quota… : inutile d'essayer un autre modèle
-    derniere = err;
+    try { j = r && await r.json(); } catch { j = null; }
+    if (r?.ok && j) { MODELE_RETENU = modele; return { texte: texteReponse(j), modele }; }
+    const err = expliquerErreurGemini(!r || r.ok ? 504 : r.status, j);   // 504 : pas de réponse complète à temps
+    console.error(`Gemini ${modele} : ${err.statut} ${String(j?.error?.message || '').slice(0, 200)}`);
+    if (!CODES_AUTRE_MODELE.includes(err.code)) throw err;   // clé refusée… : inutile d'essayer un autre modèle
+    if (!derniere || derniere.code === 'modele_indisponible') derniere = err;   // garde le message le plus utile
     if (MODELE_RETENU === modele) MODELE_RETENU = null;
   }
   throw derniere || new ErreurGemini('Aucun modèle Gemini disponible.', 404, 'modele_indisponible');
