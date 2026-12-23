@@ -3,6 +3,7 @@
 //  { action: 'creer', plan, retour } → { url } : page de paiement FedaPay
 //  { action: 'verifier' }           → { acces, enAttente } : interroge FedaPay
 //     pour les paiements récents du compte et ouvre l'accès si c'est payé.
+//  GET → { mode } : 'test' (clé sandbox), 'reel', 'inconnu' ou 'absent' ; jamais la clé.
 //  Le prix et la durée viennent de la table pulsar_plans, jamais du navigateur.
 //  ⚠️ Secret à créer dans Supabase > Edge Functions > Secrets : FEDAPAY_SECRET_KEY
 //  Nécessite la migration 4.
@@ -11,7 +12,7 @@
 // ================================================================
 import { reponseJson, reponseOptions } from '../_shared/cors.ts';
 import { clientAdmin, utilisateurConnecte } from '../_shared/supabase.ts';
-import { adresseRetour, creerTransaction, ErreurFedapay, estPayee, lireTransaction, LIMITE_PAIEMENTS_PAR_HEURE } from '../_shared/paiements.ts';
+import { adresseRetour, creerTransaction, modeCle, ErreurFedapay, estPayee, lireTransaction, LIMITE_PAIEMENTS_PAR_HEURE } from '../_shared/paiements.ts';
 
 Deno.serve(async (req) => {
   try { return await traiter(req); } catch (e) {
@@ -23,6 +24,7 @@ Deno.serve(async (req) => {
 
 async function traiter(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') return reponseOptions(req);
+  if (req.method === 'GET') return reponseJson(req, { mode: modeCle(Deno.env.get('FEDAPAY_SECRET_KEY')) });
   if (req.method !== 'POST') return reponseJson(req, { erreur: 'Méthode non autorisée' }, 405);
   const u = await utilisateurConnecte(req);
   if (!u) return reponseJson(req, { code: 'session', erreur: 'Votre session a expiré : reconnectez-vous.' }, 401);

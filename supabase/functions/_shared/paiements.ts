@@ -17,6 +17,14 @@ export function urlApi(cle: string): string {
   return cle.startsWith('sk_sandbox_') ? 'https://sandbox-api.fedapay.com/v1' : 'https://api.fedapay.com/v1';
 }
 
+// Dit quel type de clé est en place, sans jamais la montrer
+export function modeCle(cle: string | undefined | null): 'test' | 'reel' | 'inconnu' | 'absent' {
+  const c = String(cle || '').trim();
+  if (!c) return 'absent';
+  if (c.startsWith('sk_sandbox_')) return 'test';
+  return c.startsWith('sk_live_') ? 'reel' : 'inconnu';
+}
+
 // Selon la version, FedaPay répond l'objet seul ou rangé dans { "v1/transaction": {...} }
 function deballer(j: any): any {
   if (j && j.id === undefined && j.token === undefined) {

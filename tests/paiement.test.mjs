@@ -134,6 +134,11 @@ test('Abonnement vérifié par le serveur, de bout en bout', { skip: !denoOk && 
       assert.equal(tx.corps.callback_url, 'https://site.test/menage.html');
     });
 
+    await t.test('serveur : le type de clé est annoncé, jamais la clé', async () => {
+      const r = await fetch('http://127.0.0.1:54411/');
+      assert.equal(await r.text(), '{"mode":"test"}');
+    });
+
     await t.test('serveur : non payé, remboursé ou montant différent → accès fermé ; payé → ouvert une seule fois', async () => {
       const tx = Object.values(etat.tx).pop();
       const v = () => paiement('a@t.tg', { action: 'verifier' });
