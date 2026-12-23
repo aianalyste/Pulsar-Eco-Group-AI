@@ -106,7 +106,7 @@ function appelerPaiement(corps) {
     }), 45000);
   }).then(function (r) {
     return r.json().catch(function () { return {}; }).then(function (j) {
-      if (!r.ok) throw new Error(j.erreur || 'Le service de paiement ne répond pas (' + r.status + ').');
+      if (!r.ok) throw erreurCode(j.code || 'http_' + r.status, j.erreur || 'Le service de paiement ne répond pas (' + r.status + ').');
       return j;
     });
   }, function () { throw new Error('Impossible de joindre le serveur. Vérifiez votre connexion internet puis réessayez.'); });
@@ -229,12 +229,35 @@ function chargerPlans() {
   });
 }
 
-function payer(planId) {
+function payer(planId, etudiant) {
   occuperAbonnement(true);
   messageAbonnement('⏳ Ouverture de la page de paiement…');
-  appelerPaiement({ action: 'creer', plan: planId, retour: location.origin + location.pathname }).then(function (r) {
+  appelerPaiement({ action: 'creer', plan: planId, etudiant: etudiant, retour: location.origin + location.pathname }).then(function (r) {
     location.href = r.url;
-  }).catch(function (e) { messageAbonnement(e.message, 'erreur'); occuperAbonnement(false); });
+  }).catch(function (e) {
+    occuperAbonnement(false);
+    if (e.code === 'etudiant_requis') { messageAbonnement(''); afficherFormulaireEtudiant(planId); return; }
+    messageAbonnement(e.message, 'erreur');
+  });
+}
+
+// Premier achat du pack Étudiant : déclaration demandée une seule fois, contrôlée par le serveur
+function afficherFormulaireEtudiant(planId) {
+  var zone = document.getElementById('abo-plans');
+  if (!zone) return;
+  zone.innerHTML =
+    '<form id="form-etudiant" novalidate><h3>' + PACKS.etudiant + '</h3>' +
+      '<label for="etu-etablissement">Votre établissement</label><input id="etu-etablissement" maxlength="120" placeholder="exemple : Université de Lomé">' +
+      '<label for="etu-numero">Numéro de votre carte d\'étudiant</label><input id="etu-numero" maxlength="40" autocomplete="off">' +
+      '<label class="etu-declaration"><input type="checkbox" id="etu-declaration"><span>Je déclare sur l\'honneur être étudiant. Une fausse déclaration peut entraîner le blocage du pack Étudiant.</span></label>' +
+      '<button type="submit" class="abo-plan">Continuer vers le paiement</button>' +
+      '<button type="button" id="etu-retour">← Voir toutes les formules</button></form>';
+  document.getElementById('form-etudiant').onsubmit = function (ev) {
+    ev.preventDefault();
+    payer(planId, { etablissement: document.getElementById('etu-etablissement').value, numero: document.getElementById('etu-numero').value, declaration: document.getElementById('etu-declaration').checked });
+  };
+  document.getElementById('etu-retour').onclick = function () { messageAbonnement(''); chargerPlans(); };
+  document.getElementById('etu-etablissement').focus();
 }
 
 // Demande au serveur d'interroger FedaPay. Le paiement mobile peut prendre quelques secondes : plusieurs essais.

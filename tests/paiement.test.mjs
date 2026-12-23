@@ -19,7 +19,7 @@ let denoOk = true;
 try { execFileSync(DENO, ['--version'], { stdio: 'ignore' }); } catch { denoOk = false; }
 const FAUX = 'https://faux-projet.supabase.co';
 const SECRET_WEBHOOK = 'wh_test_123';
-const PRIX = { pro_jour: [1000, 86400e3, '1 Jour'], pro_mois: [15000, 30 * 86400e3, '1 Mois'] };
+const PRIX = { etu_mois: [14000, 30 * 86400e3, '1 Mois', 'etudiant'], pro_jour: [1000, 86400e3, '1 Jour'], pro_mois: [15000, 30 * 86400e3, '1 Mois'] };
 
 const uidDe = (auth) => { try { return JSON.parse(Buffer.from(String(auth).split('.')[1], 'base64url')).sub; } catch { return null; } };
 function jwt(sub, email) {
@@ -62,8 +62,14 @@ function fauxSupabase(etat) {
     if (u.pathname === '/auth/v1/user') return uid ? [200, { id: uid, email: uid.slice(3), aud: 'authenticated', role: 'authenticated' }] : [401, { code: 401, msg: 'invalid JWT' }];
     if (u.pathname === '/auth/v1/logout') return [204];
     if (u.pathname === '/rest/v1/pulsar_plans') {
-      const l = Object.entries(PRIX).map(([id, p]) => ({ id, pack: 'professionnel', libelle: p[2], prix: p[0], duree: id })).filter((p) => !eq('id') || p.id === eq('id'));
+      const l = Object.entries(PRIX).map(([id, p]) => ({ id, pack: p[3] || 'professionnel', libelle: p[2], prix: p[0], duree: id })).filter((p) => !eq('id') || p.id === eq('id'));
       return seul ? (l[0] ? [200, l[0]] : [406, { code: 'PGRST116', details: 'The result contains 0 rows', message: '' }]) : [200, l];
+    }
+    if (u.pathname === '/rest/v1/etudiants') {
+      if (!service) return [403, { code: '42501', message: 'refusé' }];
+      if (req.method === 'GET') return [200, etat.etudiants.filter((e) => e.uid === eq('uid'))];
+      if (etat.etudiants.some((e) => e.numero === corps.numero)) return [409, { code: '23505', message: 'duplicate key' }];
+      etat.etudiants.push(corps); return [201];
     }
     if (u.pathname === '/rest/v1/paiements') {
       if (!service) return [403, { code: '42501', message: 'refusé' }];
@@ -104,7 +110,7 @@ async function lancer(fonction, port, env) {
 }
 
 test('Abonnement vérifié par le serveur, de bout en bout', { skip: !denoOk && 'Deno absent : définir DENO=/chemin/vers/deno', timeout: 240000 }, async (t) => {
-  const etat = { tx: {}, paiements: [], acces: {}, validations: 0 };
+  const etat = { tx: {}, paiements: [], etudiants: [], acces: {}, validations: 0 };
   const fp = await fauxFedapay(etat), sb = await fauxSupabase(etat);
   const env = { SUPABASE_URL: sb.url, SUPABASE_ANON_KEY: 'cle-anon-test', SUPABASE_SERVICE_ROLE_KEY: 'cle-service-test', FEDAPAY_SECRET_KEY: 'sk_sandbox_test', FEDAPAY_WEBHOOK_SECRET: SECRET_WEBHOOK, FAUX_FEDAPAY: fp.url };
   const procs = [];
@@ -137,6 +143,19 @@ test('Abonnement vérifié par le serveur, de bout en bout', { skip: !denoOk && 
       assert.equal((await paiement('voleur@t.tg', { action: 'verifier', id: tx.id })).corps.acces.actif, false, 'un autre compte ne profite pas du paiement');
       assert.equal((await v()).corps.acces.actif, true);
       await v(); assert.equal(etat.validations, 1);
+    });
+
+    await t.test('pack étudiant : déclaration exigée, numéro unique, compte bloqué refusé', async () => {
+      const achat = (email, etudiant) => paiement(email, { action: 'creer', plan: 'etu_mois', etudiant, retour: 'https://site.test/menage.html' });
+      const carte = { etablissement: 'Université de Lomé', numero: 'UL2026001', declaration: true };
+      assert.equal((await achat('e1@t.tg')).corps.code, 'etudiant_requis');
+      for (const faux of [{ ...carte, declaration: false }, { ...carte, numero: '--' }, { ...carte, etablissement: '' }]) assert.equal((await achat('e1@t.tg', faux)).corps.code, 'etudiant_invalide');
+      assert.equal((await achat('e1@t.tg', carte)).statut, 200);
+      assert.equal(Object.values(etat.tx).pop().amount, 14000);
+      assert.equal((await achat('e1@t.tg')).statut, 200, 'déclaration demandée une seule fois');
+      assert.equal((await achat('e2@t.tg', carte)).corps.code, 'etudiant_utilise');
+      etat.etudiants[0].bloque = true;
+      assert.equal((await achat('e1@t.tg', carte)).corps.code, 'etudiant_bloque');
     });
 
     await t.test('webhook : signature fausse ou ancienne refusée, événement mensonger sans effet, vrai paiement validé', async () => {
@@ -197,6 +216,15 @@ test('Abonnement vérifié par le serveur, de bout en bout', { skip: !denoOk && 
         assert.match(await page.textContent('#menu-echeance'), /Accès jusqu'au/);
         assert.equal(new URL(page.url()).search, '');
         if (process.env.CAPTURES) await page.screenshot({ path: process.env.CAPTURES + '/espace.png' });
+
+        // Pack étudiant : formulaire au premier achat
+        await page.click('#menu-echeance'); await page.click('.abo-plan[data-plan="etu_mois"]');
+        await page.fill('#etu-etablissement', 'Université de Kara'); await page.fill('#etu-numero', 'UK-42-2026');
+        await page.click('#form-etudiant .abo-plan'); await page.waitForSelector('#abo-message.abo-erreur');
+        assert.equal(await page.inputValue('#etu-numero'), 'UK-42-2026', 'saisie conservée');
+        if (process.env.CAPTURES) await page.screenshot({ path: process.env.CAPTURES + '/etudiant.png' });
+        await page.check('#etu-declaration'); await page.click('#form-etudiant .abo-plan');
+        await page.waitForSelector('#ecran-dashboard', { state: 'visible' });
 
         // Prolonger : le temps s'ajoute
         const avant = etat.acces['id-kossi@t.tg'];

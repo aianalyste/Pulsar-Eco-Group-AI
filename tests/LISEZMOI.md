@@ -18,7 +18,7 @@ DENO=/chemin/deno npm run test:paiement  # abonnement et paiement vérifiés par
 
 Pages des modules : `agri.html` et `entreprise.html` sont générées depuis `menage.html` (`npm run pages`).
 
-Base de données : `sql/test-securite.sql` et `sql/test-comptes-irradiation.sql` vérifient la sécurité par utilisateur sur un PostgreSQL local (`psql -f sql/stub-supabase.sql -f ../supabase/migrations/20261129000001_pulsar_base.sql -f ../supabase/migrations/20261130000003_pulsar_comptes_irradiation.sql -f ../supabase/migrations/20261223000004_pulsar_abonnements.sql -f sql/test-securite.sql -f sql/test-comptes-irradiation.sql -f sql/test-abonnements.sql`).
+Base de données : `sql/test-securite.sql` et `sql/test-comptes-irradiation.sql` vérifient la sécurité par utilisateur sur un PostgreSQL local (`psql -f sql/stub-supabase.sql -f ../supabase/migrations/20261129000001_pulsar_base.sql -f ../supabase/migrations/20261130000003_pulsar_comptes_irradiation.sql -f ../supabase/migrations/20261223000004_pulsar_abonnements.sql -f ../supabase/migrations/20261223000005_pulsar_pack_etudiant.sql -f sql/test-securite.sql -f sql/test-comptes-irradiation.sql -f sql/test-abonnements.sql -f sql/test-etudiants.sql`).
 
 `references/moteur-reference-initiale-aca63fa.json` est la référence du code d'origine : le prédimensionnement, les résultats et le rapport des 32 cas doivent y rester identiques.
 

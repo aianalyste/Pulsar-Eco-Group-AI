@@ -255,3 +255,9 @@ body.app-connecte #villeInput { box-sizing: border-box; width: 100%; margin: 4px
 #menu-echeance { display: block; width: 100%; margin: 4px 0 0; padding: 0; background: none; border: none; color: inherit; font-size: .75rem; text-align: left; cursor: pointer; text-decoration: underline; }
 #menu-echeance:disabled { cursor: default; text-decoration: none; opacity: 1; }
 #menu-echeance[hidden] { display: none; }
+#form-etudiant { display: block; margin: 0; padding: 0; background: none; box-shadow: none; max-width: none; }
+#form-etudiant label { display: block; margin: 10px 0 4px; text-align: left; font-size: .85rem; font-weight: 700; color: var(--peg-bleu-fonce); }
+#form-etudiant input:not([type=checkbox]) { width: 100%; box-sizing: border-box; margin: 0; padding: 12px; border: 1.5px solid #c5d1dd; border-radius: 9px; font-size: 1rem; }
+#form-etudiant .etu-declaration { display: flex; gap: 9px; align-items: flex-start; font-weight: 400; margin: 14px 0; }
+#form-etudiant .etu-declaration input { width: auto; margin: 3px 0 0; flex: none; }
+#form-etudiant .abo-plan { justify-content: center; }

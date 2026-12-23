@@ -33,6 +33,7 @@ Les anciennes clés FedaPay et Firebase sont encore visibles dans l'historique G
 2. `supabase/migrations/20261129000002_pulsar_rag.sql` — base documentaire de l'assistant
 3. `supabase/migrations/20261130000003_pulsar_comptes_irradiation.sql` — **nouveau** : création de compte immédiate + cache d'irradiation
 4. `supabase/migrations/20261223000004_pulsar_abonnements.sql` — **nouveau** : abonnements et paiements vérifiés par le serveur
+5. `supabase/migrations/20261223000005_pulsar_pack_etudiant.sql` — **nouveau** : pack Étudiant
 
 ---
 
@@ -150,11 +151,11 @@ L'accès dépend du **compte** du client, plus de son téléphone. Le serveur in
 
 ⚠️ Publiez le site **en dernier**. Si le site est publié avant les étapes 1 à 4, plus aucun client ne peut entrer. Dès l'étape 1, un compte sans abonnement ne peut plus enregistrer de projet : enchaînez les étapes à une heure calme.
 
-1. **SQL Editor** : exécutez `supabase/migrations/20261223000004_pulsar_abonnements.sql`.
+1. **SQL Editor** : exécutez `supabase/migrations/20261223000004_pulsar_abonnements.sql`, puis `20261223000005_pulsar_pack_etudiant.sql`.
 2. **SQL Editor** : redonnez l'accès aux personnes concernées (compte gratuit, client qui a déjà payé). Elles doivent d'abord avoir un compte sur le site :
    ```sql
    select public.pulsar_accorder_acces('client@exemple.com');          -- illimité
-   select public.pulsar_accorder_acces('client@exemple.com', 'pro_mois');  -- pro_jour, pro_semaine ou pro_mois
+   select public.pulsar_accorder_acces('client@exemple.com', 'pro_mois');  -- pro_jour, pro_semaine, pro_mois, etu_heure, etu_jour, etu_semaine ou etu_mois
    select public.pulsar_retirer_acces('client@exemple.com');           -- retirer
    ```
 3. **Edge Functions > Secrets** : créez `FEDAPAY_SECRET_KEY` avec une clé **neuve** (l'ancienne est visible dans l'historique GitHub : révoquez-la chez FedaPay). Une clé `sk_sandbox_…` passe automatiquement en mode test : à ne pas laisser en production, les faux paiements ouvriraient l'accès.
@@ -165,7 +166,10 @@ L'accès dépend du **compte** du client, plus de son téléphone. Le serveur in
 ### Au quotidien
 
 - **Changer un prix** : Supabase > Table Editor > `pulsar_plans`, colonne `prix`. Le site l'affiche tout de suite.
-- **Packs** : la colonne `pack` vaut `professionnel` ou `etudiant`. Le pack étudiant apparaît sur le site dès qu'une formule `etudiant` existe dans cette table.
+- **Pack Étudiant** : au premier achat, le client donne son établissement et son numéro d'étudiant et signe une déclaration sur l'honneur. L'accès s'ouvre dès le paiement, 24 h/24. Un numéro ne sert qu'à un compte. Ce contrôle n'interroge pas l'université : parcourez de temps en temps la table `etudiants` et bloquez les fausses déclarations :
+  ```sql
+  select public.pulsar_bloquer_etudiant('client@exemple.com');  -- ajoutez pulsar_retirer_acces pour couper aussi l'accès en cours
+  ```
 - **Voir les paiements** : table `paiements` (`statut` = `valide` quand FedaPay a confirmé). **Voir les abonnés** : table `abonnements`.
 - **Abonnement terminé** : les projets du client sont conservés ; il les retrouve en renouvelant.
 - **Remboursement** : il ne coupe pas un accès déjà ouvert ; utilisez `pulsar_retirer_acces`.

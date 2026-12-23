@@ -7,6 +7,7 @@
 //  ⚠️ Secret à créer dans Supabase > Edge Functions > Secrets : FEDAPAY_SECRET_KEY
 //  Nécessite la migration 4.
 //  Déploiement : supabase functions deploy paiement --no-verify-jwt
+//  Pack étudiant (migration 5) : établissement, numéro et déclaration demandés au 1er achat.
 // ================================================================
 import { reponseJson, reponseOptions } from '../_shared/cors.ts';
 import { clientAdmin, utilisateurConnecte } from '../_shared/supabase.ts';
@@ -52,11 +53,32 @@ async function creer(req: Request, u: any, cle: string, corps: any): Promise<Res
   const recents: any = sansErreur(await admin.from('paiements').select('id').eq('uid', u.user.id).gte('date_creation', depuis).limit(LIMITE_PAIEMENTS_PAR_HEURE));
   if (recents.length >= LIMITE_PAIEMENTS_PAR_HEURE) return reponseJson(req, { code: 'trop_de_demandes', erreur: 'Trop d\'essais de paiement. Réessayez dans une heure.' }, 429);
 
+  if (plan.pack === 'etudiant') {
+    const refus = await controlerEtudiant(admin, u.user.id, corps.etudiant);
+    if (refus) return reponseJson(req, { code: refus.code, erreur: refus.erreur }, refus.statut);
+  }
+
   const paiement: any = sansErreur(await admin.from('paiements').insert({ uid: u.user.id, plan_id: plan.id, montant: plan.prix, duree: plan.duree }).select('id').single());
   const t = await creerTransaction(cle, { montant: plan.prix, description: 'Pulsar Eco Group — ' + (plan.pack === 'etudiant' ? 'Étudiant' : 'Professionnel') + ' — ' + plan.libelle, retour, email: u.user.email, paiementId: paiement.id });
   // Le numéro FedaPay est enregistré AVANT d'envoyer le client payer
   sansErreur(await admin.from('paiements').update({ fedapay_id: t.id }).eq('id', paiement.id));
   return reponseJson(req, { url: t.url });
+}
+
+// Contrôle automatique : déclaration enregistrée une fois, un numéro par compte, blocage possible par l'administrateur
+async function controlerEtudiant(admin: any, uid: string, e: any): Promise<{ statut: number; code: string; erreur: string } | null> {
+  const connu: any = sansErreur(await admin.from('etudiants').select('bloque').eq('uid', uid).maybeSingle());
+  if (connu?.bloque) return { statut: 403, code: 'etudiant_bloque', erreur: 'Le pack Étudiant n\'est pas disponible pour ce compte. Choisissez le pack Professionnel ou écrivez-nous sur WhatsApp au +228 92 19 67 27.' };
+  if (connu) return null;
+  const etablissement = String(e?.etablissement || '').trim().replace(/\s+/g, ' '), numero = String(e?.numero || '').trim();
+  if (!e) return { statut: 400, code: 'etudiant_requis', erreur: 'Indiquez votre établissement et votre numéro d\'étudiant.' };
+  if (etablissement.length < 2 || etablissement.length > 120 || numero.length > 40 || numero.replace(/[^\p{L}\p{N}]/gu, '').length < 3 || !/\d/.test(numero))
+    return { statut: 400, code: 'etudiant_invalide', erreur: 'Vérifiez le nom de l\'établissement et le numéro écrit sur votre carte d\'étudiant.' };
+  if (e.declaration !== true) return { statut: 400, code: 'etudiant_invalide', erreur: 'Cochez la déclaration pour continuer.' };
+  const { error } = await admin.from('etudiants').insert({ uid, etablissement, numero });
+  if (error?.code === '23505') return { statut: 409, code: 'etudiant_utilise', erreur: 'Ce numéro d\'étudiant est déjà utilisé par un autre compte.' };
+  if (error) throw new Error('Base : ' + error.message);
+  return null;
 }
 
 async function verifier(req: Request, u: any, cle: string): Promise<Response> {
