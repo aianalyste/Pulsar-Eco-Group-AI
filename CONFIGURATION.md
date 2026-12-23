@@ -10,8 +10,9 @@ Ce fichier dit **exactement où mettre chaque clé** et comment activer chaque f
 | --- | --- | --- | --- |
 | `comptes.js` ligne 14 | `SUPABASE_URL` | URL de votre projet Supabase | Supabase > Project Settings > API > Project URL |
 | `comptes.js` ligne 19 | `SUPABASE_ANON_KEY` | Clé **anon public** (ou `sb_publishable_…`) | Supabase > Project Settings > API |
-| `paiement.js` ligne 10 | `FEDAPAY_PUBLIC_KEY` | Clé **publique LIVE** FedaPay (`pk_live_…`) | FedaPay > Paramètres > Clés API |
-| `paiement.js` ligne 15 (en commentaire) | `FEDAPAY_PUBLIC_KEY` sandbox | Clé publique **sandbox** (`pk_sandbox_…`), pour les tests | FedaPay, mode Test |
+| **Secret Supabase** | `FEDAPAY_SECRET_KEY` | Clé **secrète** FedaPay (`sk_live_…`, ou `sk_sandbox_…` pour les tests) | FedaPay > Paramètres > Clés API |
+| **Secret Supabase** (essais) | `FEDAPAY_SANDBOX_KEY` | Clé de test `sk_sandbox_…`. Prioritaire tant qu'elle existe : **la supprimer avant d'encaisser en réel** | FedaPay sandbox > Clés API |
+| **Secret Supabase** | `FEDAPAY_WEBHOOK_SECRET` | Secret du webhook FedaPay | FedaPay > Webhooks (section 8) |
 | **Secret Supabase** | `GEMINI_API_KEY` | Votre clé Google Gemini (assistant IA + lecture de fiche par photo) | https://aistudio.google.com/apikey |
 | Secret Supabase (facultatif, **payant**) | `SOLCAST_API_KEY` | Clé Solcast (irradiation satellite payante) | https://toolkit.solcast.com.au |
 | Secret Supabase (facultatif) | `ALLOWED_ORIGIN` | `https://aianalyste.github.io` | — |
@@ -32,10 +33,12 @@ Les anciennes clés FedaPay et Firebase sont encore visibles dans l'historique G
 1. `supabase/migrations/20261129000001_pulsar_base.sql` — projets, historique, catalogue, sécurité par utilisateur
 2. `supabase/migrations/20261129000002_pulsar_rag.sql` — base documentaire de l'assistant
 3. `supabase/migrations/20261130000003_pulsar_comptes_irradiation.sql` — **nouveau** : création de compte immédiate + cache d'irradiation
+4. `supabase/migrations/20261223000004_pulsar_abonnements.sql` — **nouveau** : abonnements et paiements vérifiés par le serveur
+5. `supabase/migrations/20261223000005_pulsar_pack_etudiant.sql` — **nouveau** : pack Étudiant
 
 ---
 
-## 3. Déployer les 4 fonctions serveur
+## 3. Déployer les 6 fonctions serveur
 
 Installez la CLI Supabase (https://supabase.com/docs/guides/cli), puis dans le dossier du projet :
 
@@ -46,6 +49,8 @@ supabase functions deploy assistant    --no-verify-jwt
 supabase functions deploy lire-fiche   --no-verify-jwt
 supabase functions deploy creer-compte --no-verify-jwt
 supabase functions deploy irradiation  --no-verify-jwt
+supabase functions deploy paiement     --no-verify-jwt
+supabase functions deploy fedapay-webhook --no-verify-jwt
 ```
 
 `--no-verify-jwt` est obligatoire (aussi réglé dans `supabase/config.toml`) : chaque fonction vérifie elle-même la session, et `creer-compte` doit répondre à un client qui n'a pas encore de compte. Sans ce réglage, Supabase bloque les appels (erreur 401).
@@ -139,7 +144,44 @@ La clé `service_role` est secrète : tapez-la seulement dans le terminal, jamai
 
 ---
 
-## 8. Redéployer le site
+## 8. Abonnements et paiement vérifiés par Supabase
+
+L'accès dépend du **compte** du client, plus de son téléphone. Le serveur interroge FedaPay avant d'ouvrir l'accès : une donnée modifiée dans le navigateur n'a plus d'effet.
+
+### Mise en service — respectez cet ordre
+
+⚠️ Publiez le site **en dernier**. Si le site est publié avant les étapes 1 à 4, plus aucun client ne peut entrer. Dès l'étape 1, un compte sans abonnement ne peut plus enregistrer de projet : enchaînez les étapes à une heure calme.
+
+1. **SQL Editor** : exécutez `supabase/migrations/20261223000004_pulsar_abonnements.sql`, puis `20261223000005_pulsar_pack_etudiant.sql`.
+2. **SQL Editor** : redonnez l'accès aux personnes concernées (compte gratuit, client qui a déjà payé). Elles doivent d'abord avoir un compte sur le site :
+   ```sql
+   select public.pulsar_accorder_acces('client@exemple.com');          -- illimité
+   select public.pulsar_accorder_acces('client@exemple.com', 'pro_mois');  -- pro_jour, pro_semaine, pro_mois, etu_heure, etu_jour, etu_semaine ou etu_mois
+   select public.pulsar_retirer_acces('client@exemple.com');           -- retirer
+   ```
+3. **Edge Functions > Secrets** : créez `FEDAPAY_SECRET_KEY` avec une clé **neuve** (l'ancienne est visible dans l'historique GitHub : révoquez-la chez FedaPay). Une clé `sk_sandbox_…` passe automatiquement en mode test : à ne pas laisser en production, les faux paiements ouvriraient l'accès.
+4. Déployez `paiement`, `fedapay-webhook`, `assistant` et `lire-fiche` (section 3).
+5. **FedaPay > Webhooks** : ajoutez `https://VOTRE_REF_PROJET.supabase.co/functions/v1/fedapay-webhook`, événement `transaction.approved`, puis copiez son secret dans le secret Supabase `FEDAPAY_WEBHOOK_SECRET`. L'accès s'ouvre ainsi même si le client ferme la page juste après avoir payé.
+6. Publiez le site, puis faites un vrai paiement « 1 Jour » pour contrôler.
+
+### Au quotidien
+
+- **Changer un prix** : Supabase > Table Editor > `pulsar_plans`, colonne `prix`. Le site l'affiche tout de suite.
+- **Pack Étudiant** : au premier achat, le client donne son établissement et son numéro d'étudiant et signe une déclaration sur l'honneur. L'accès s'ouvre dès le paiement, 24 h/24. Un numéro ne sert qu'à un compte. Ce contrôle n'interroge pas l'université : parcourez de temps en temps la table `etudiants` et bloquez les fausses déclarations :
+  ```sql
+  select public.pulsar_bloquer_etudiant('client@exemple.com');  -- ajoutez pulsar_retirer_acces pour couper aussi l'accès en cours
+  ```
+- **Voir les paiements** : table `paiements` (`statut` = `valide` quand FedaPay a confirmé). **Voir les abonnés** : table `abonnements`.
+- **Abonnement terminé** : les projets du client sont conservés ; il les retrouve en renouvelant.
+- **Remboursement** : il ne coupe pas un accès déjà ouvert ; utilisez `pulsar_retirer_acces`.
+
+### Limite à connaître
+
+Les fichiers de calcul (`moteur.js`, catalogues) sont envoyés au navigateur : une personne très technique peut encore les télécharger et les lancer hors du site. Les comptes, projets, paiements, l'assistant IA et la lecture de fiche sont protégés par le serveur.
+
+---
+
+## 9. Redéployer le site
 
 ```bash
 git add .
@@ -147,12 +189,13 @@ git commit -m "Pulsar : Gemini, cochage, tableau de bord, connexion simple, irra
 git push
 ```
 
-## 9. Vérifier (tests fournis)
+## 10. Vérifier (tests fournis)
 
 ```bash
 cd tests && npm ci
 npm test               # calculs identiques au code d'origine + fonctions serveur + nouvelles fonctions
 npm run test:parcours  # parcours complets dans Chrome (connexion, cochage, irradiation, 6 étapes)
 npm run test:accueil   # page d'accueil inchangée
+DENO=/chemin/vers/deno npm run test:paiement  # abonnement et paiement de bout en bout (FedaPay simulé)
 DENO=/chemin/vers/deno npm run test:serveur   # exécute les vraies fonctions serveur (Gemini simulé)
 ```

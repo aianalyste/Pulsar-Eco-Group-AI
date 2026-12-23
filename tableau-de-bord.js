@@ -35,6 +35,7 @@ function afficherEspaceConnecte(dansProjet) {
 }
 
 function afficherTableauDeBord(section, depuisHistorique) {
+  if (!accesOuvert(function () { afficherTableauDeBord(section, depuisHistorique); })) return;   // abonnement vérifié par le serveur
   section = SECTIONS_TDB.indexOf(section) > -1 ? section : 'accueil';
   afficherEspaceConnecte(false);
   document.getElementById('ecran-wizard').style.display = 'none';

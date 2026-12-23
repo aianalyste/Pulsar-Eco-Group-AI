@@ -1,0 +1,269 @@
+// Abonnement vérifié par le serveur, de bout en bout :
+//  VRAI site dans Chrome + VRAIES fonctions « paiement » et « fedapay-webhook » (Deno),
+//  contre un faux Supabase et un faux FedaPay. Règles de la base : sql/test-abonnements.sql.
+// Nécessite Deno (variable DENO, ou « deno » dans le PATH) et Chrome.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { spawn, execFileSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+const { ouvrirSite } = createRequire(import.meta.url)('./aides/navigateur');
+
+const ICI = path.dirname(fileURLToPath(import.meta.url));
+const DENO = process.env.DENO || 'deno';
+let denoOk = true;
+try { execFileSync(DENO, ['--version'], { stdio: 'ignore' }); } catch { denoOk = false; }
+const FAUX = 'https://faux-projet.supabase.co';
+const SECRET_WEBHOOK = 'wh_test_123';
+const PRIX = { etu_mois: [14000, 30 * 86400e3, '1 Mois', 'etudiant'], pro_jour: [1000, 86400e3, '1 Jour'], pro_mois: [15000, 30 * 86400e3, '1 Mois'] };
+
+const uidDe = (auth) => { try { return JSON.parse(Buffer.from(String(auth).split('.')[1], 'base64url')).sub; } catch { return null; } };
+function jwt(sub, email) {
+  const b = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  return b({ alg: 'HS256', typ: 'JWT' }) + '.' + b({ sub, email, role: 'authenticated', aud: 'authenticated', exp: Math.floor(Date.now() / 1000) + 3600 }) + '.signature';
+}
+const serveur = (traiter) => new Promise((ok) => {
+  const s = http.createServer((req, res) => {
+    let b = ''; req.on('data', (c) => (b += c)); req.on('end', () => {
+      const [statut, corps] = traiter(req, new URL(req.url, 'http://x'), b ? JSON.parse(b) : null);
+      res.writeHead(statut, { 'Content-Type': 'application/json' }); res.end(corps === undefined ? '' : JSON.stringify(corps));
+    });
+  });
+  s.listen(0, '127.0.0.1', () => ok({ url: 'http://127.0.0.1:' + s.address().port, fermer: () => s.close() }));
+});
+
+function fauxFedapay(etat) {
+  return serveur((req, u, corps) => {
+    if (req.headers.authorization !== 'Bearer sk_sandbox_test') return [401, {}];
+    let m;
+    if (req.method === 'POST' && u.pathname === '/v1/transactions') {
+      const t = { id: 7000 + Object.keys(etat.tx).length, status: 'pending', amount: corps.amount, corps };
+      etat.tx[t.id] = t; return [200, { 'v1/transaction': t }];
+    }
+    if ((m = u.pathname.match(/^\/v1\/transactions\/(\d+)\/token$/))) return [200, { token: 'x', url: 'https://faux-fedapay.test/payer/' + m[1] }];
+    if ((m = u.pathname.match(/^\/v1\/transactions\/(\d+)$/))) return [200, { 'v1/transaction': etat.tx[m[1]] }];
+    return [404, {}];
+  });
+}
+
+function fauxSupabase(etat) {
+  return serveur((req, u, corps) => {
+    const uid = uidDe(req.headers.authorization), service = req.headers.authorization === 'Bearer cle-service-test';
+    const eq = (k) => (u.searchParams.get(k) || '').replace(/^eq\./, '');
+    const seul = /vnd\.pgrst\.object/.test(req.headers.accept || '');
+    if (u.pathname === '/auth/v1/token') {
+      const user = { id: 'id-' + corps.email, email: corps.email, aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: {}, created_at: new Date().toISOString() };
+      return [200, { access_token: jwt(user.id, corps.email), token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: 'r', user }];
+    }
+    if (u.pathname === '/auth/v1/user') return uid ? [200, { id: uid, email: uid.slice(3), aud: 'authenticated', role: 'authenticated' }] : [401, { code: 401, msg: 'invalid JWT' }];
+    if (u.pathname === '/auth/v1/logout') return [204];
+    if (u.pathname === '/rest/v1/pulsar_plans') {
+      const l = Object.entries(PRIX).map(([id, p]) => ({ id, pack: p[3] || 'professionnel', libelle: p[2], prix: p[0], duree: id })).filter((p) => !eq('id') || p.id === eq('id'));
+      return seul ? (l[0] ? [200, l[0]] : [406, { code: 'PGRST116', details: 'The result contains 0 rows', message: '' }]) : [200, l];
+    }
+    if (u.pathname === '/rest/v1/etudiants') {
+      if (!service) return [403, { code: '42501', message: 'refusé' }];
+      if (req.method === 'GET') return [200, etat.etudiants.filter((e) => e.uid === eq('uid'))];
+      if (etat.etudiants.some((e) => e.numero === corps.numero)) return [409, { code: '23505', message: 'duplicate key' }];
+      etat.etudiants.push(corps); return [201];
+    }
+    if (u.pathname === '/rest/v1/paiements') {
+      if (!service) return [403, { code: '42501', message: 'refusé' }];
+      if (req.method === 'POST') { const p = { id: 'p' + etat.paiements.length, date_validation: null, ...corps }; etat.paiements.push(p); return [201, seul ? p : [p]]; }
+      if (req.method === 'PATCH') { Object.assign(etat.paiements.find((p) => p.id === eq('id')), corps); return [204]; }
+      const l = etat.paiements.filter((p) => (!eq('uid') || p.uid === eq('uid')) && (!eq('fedapay_id') || eq('fedapay_id') === 'not.is.null' || p.fedapay_id === eq('fedapay_id'))
+        && (u.searchParams.get('date_validation') !== 'is.null' || !p.date_validation));
+      return [200, l];
+    }
+    if (u.pathname === '/rest/v1/rpc/pulsar_valider_paiement') {
+      if (!service) return [403, { code: '42501' }];
+      const p = etat.paiements.find((x) => x.fedapay_id === corps.p_fedapay_id);
+      if (!p.date_validation) { p.date_validation = 'ok'; etat.validations++; etat.acces[p.uid] = Math.max(etat.acces[p.uid] || 0, Date.now()) + PRIX[p.plan_id][1]; }
+      return [200, new Date(etat.acces[p.uid]).toISOString()];
+    }
+    if (u.pathname === '/rest/v1/rpc/pulsar_mon_acces') {
+      if (etat.migrationAbsente) return [404, { code: 'PGRST202', message: 'fonction absente' }];
+      const fin = etat.acces[uid];
+      return [200, { actif: fin > Date.now(), gratuit: false, expire_le: fin ? new Date(fin).toISOString() : null, maintenant: new Date().toISOString() }];
+    }
+    if (u.pathname === '/rest/v1/projets' && req.method === 'POST') return etat.acces[uid] > Date.now()
+      ? [201, { id: 'pr1', reference: 'PEG-2026-000001', version: 1, date_maj: new Date().toISOString(), ...corps }] : [403, { code: '42501', message: 'refusé' }];
+    if (u.pathname === '/rest/v1/projets' && req.method === 'PATCH') return etat.acces[uid] > Date.now() ? [200, { id: 'pr1', version: 2 }] : [403, { code: '42501', message: 'refusé' }];
+    if (u.pathname === '/rest/v1/projets' || u.pathname === '/rest/v1/catalogue_partage') return [200, []];
+    return [404, { message: 'non simulé ' + u.pathname }];
+  });
+}
+
+async function lancer(fonction, port, env) {
+  const p = spawn(DENO, ['run', '-A', '--quiet', path.join(ICI, 'fonctions-serveur', 'lanceur.ts'), fonction, String(port), 'normal'], { env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
+  let sortie = '';
+  await new Promise((ok, ko) => {
+    const t = setTimeout(() => ko(new Error('Démarrage trop long : ' + sortie)), 60000);
+    p.stdout.on('data', (d) => { sortie += d; if (sortie.includes('PRET')) { clearTimeout(t); ok(); } });
+    p.stderr.on('data', (d) => { sortie += d; });
+  });
+  return p;
+}
+
+test('Abonnement vérifié par le serveur, de bout en bout', { skip: !denoOk && 'Deno absent : définir DENO=/chemin/vers/deno', timeout: 240000 }, async (t) => {
+  const etat = { tx: {}, paiements: [], etudiants: [], acces: {}, validations: 0 };
+  const fp = await fauxFedapay(etat), sb = await fauxSupabase(etat);
+  const env = { SUPABASE_URL: sb.url, SUPABASE_ANON_KEY: 'cle-anon-test', SUPABASE_SERVICE_ROLE_KEY: 'cle-service-test', FEDAPAY_SECRET_KEY: 'sk_live_x', FEDAPAY_SANDBOX_KEY: 'sk_sandbox_test', FEDAPAY_WEBHOOK_SECRET: SECRET_WEBHOOK, FAUX_FEDAPAY: fp.url };
+  const procs = [];
+  const paiement = (email, corps, origine = 'https://site.test') => fetch('http://127.0.0.1:54411/', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (email ? jwt('id-' + email, email) : 'cle-anon-test'), Origin: origine }, body: JSON.stringify(corps) }).then(async (r) => ({ statut: r.status, corps: await r.json() }));
+  const webhook = (evt, { secret = SECRET_WEBHOOK, ts = Math.floor(Date.now() / 1000) } = {}) => {
+    const brut = JSON.stringify(evt);
+    return fetch('http://127.0.0.1:54412/', { method: 'POST', headers: { 'x-fedapay-signature': `t=${ts},s=${crypto.createHmac('sha256', secret).update(ts + '.' + brut).digest('hex')}` }, body: brut }).then((r) => r.status);
+  };
+  try {
+    procs.push(await lancer('paiement', 54411, env), await lancer('fedapay-webhook', 54412, env));
+
+    await t.test('serveur : prix imposé, session et adresse de retour contrôlées', async () => {
+      const retour = 'https://site.test/menage.html?x=1';
+      assert.equal((await paiement(null, { action: 'creer', plan: 'pro_mois', retour })).statut, 401);
+      assert.equal((await paiement('a@t.tg', { action: 'creer', plan: 'inconnu', retour })).statut, 400);
+      assert.equal((await paiement('a@t.tg', { action: 'creer', plan: 'pro_mois', retour: 'https://pirate.test/' })).statut, 400);
+      const r = await paiement('a@t.tg', { action: 'creer', plan: 'pro_mois', retour, prix: 1, montant: 1 });
+      assert.equal(r.statut, 200, JSON.stringify(r.corps));
+      const tx = Object.values(etat.tx).pop();
+      assert.equal(tx.amount, 15000, 'le prix envoyé par le navigateur est ignoré');
+      assert.equal(tx.corps.callback_url, 'https://site.test/menage.html');
+    });
+
+    await t.test('serveur : la clé de test passe avant la clé réelle, seul son type est annoncé', async () => {
+      const r = await fetch('http://127.0.0.1:54411/');
+      assert.equal(await r.text(), '{"mode":"test"}');
+    });
+
+    await t.test('serveur : non payé, remboursé ou montant différent → accès fermé ; payé → ouvert une seule fois', async () => {
+      const tx = Object.values(etat.tx).pop();
+      const v = () => paiement('a@t.tg', { action: 'verifier' });
+      let r = await v(); assert.deepEqual([r.corps.acces.actif, r.corps.enAttente], [false, true]);
+      for (const [statut, montant] of [['declined', 15000], ['refunded', 15000], ['approved', 100]]) { Object.assign(tx, { status: statut, amount: montant }); assert.equal((await v()).corps.acces.actif, false, statut); }
+      Object.assign(tx, { status: 'approved', amount: 15000 });
+      assert.equal((await paiement('voleur@t.tg', { action: 'verifier', id: tx.id })).corps.acces.actif, false, 'un autre compte ne profite pas du paiement');
+      assert.equal((await v()).corps.acces.actif, true);
+      await v(); assert.equal(etat.validations, 1);
+    });
+
+    await t.test('pack étudiant : déclaration exigée, numéro unique, compte bloqué refusé', async () => {
+      const achat = (email, etudiant) => paiement(email, { action: 'creer', plan: 'etu_mois', etudiant, retour: 'https://site.test/menage.html' });
+      const carte = { etablissement: 'Université de Lomé', numero: 'UL2026001', declaration: true };
+      assert.equal((await achat('e1@t.tg')).corps.code, 'etudiant_requis');
+      for (const faux of [{ ...carte, declaration: false }, { ...carte, numero: '--' }, { ...carte, etablissement: '' }]) assert.equal((await achat('e1@t.tg', faux)).corps.code, 'etudiant_invalide');
+      assert.equal((await achat('e1@t.tg', carte)).statut, 200);
+      assert.equal(Object.values(etat.tx).pop().amount, 14000);
+      assert.equal((await achat('e1@t.tg')).statut, 200, 'déclaration demandée une seule fois');
+      assert.equal((await achat('e2@t.tg', carte)).corps.code, 'etudiant_utilise');
+      etat.etudiants[0].bloque = true;
+      assert.equal((await achat('e1@t.tg', carte)).corps.code, 'etudiant_bloque');
+    });
+
+    await t.test('webhook : signature fausse ou ancienne refusée, événement mensonger sans effet, vrai paiement validé', async () => {
+      await paiement('b@t.tg', { action: 'creer', plan: 'pro_jour', retour: 'https://site.test/agri.html' });
+      const tx = Object.values(etat.tx).pop(), evt = { name: 'transaction.approved', entity: { id: tx.id, status: 'approved' } };
+      assert.equal(await webhook(evt, { secret: 'faux' }), 401);
+      assert.equal(await webhook(evt, { ts: Math.floor(Date.now() / 1000) - 3600 }), 401);
+      assert.equal(await webhook(evt), 200); assert.equal(etat.acces['id-b@t.tg'], undefined, 'FedaPay dit encore « pending »');
+      tx.status = 'approved';
+      assert.equal(await webhook(evt), 200); assert.equal(await webhook(evt), 200);
+      assert.ok(etat.acces['id-b@t.tg'] > Date.now()); assert.equal(etat.validations, 2);
+    });
+
+    await t.test('site : accès direct bloqué, paiement, retour, autre appareil, expiration', async () => {
+      await ouvrirSite(async (ctx, url) => {
+        const brancher = async (c) => {
+          await c.route('**/comptes.js', (route) => route.fulfill({ status: 200, contentType: 'text/javascript', body: fs.readFileSync(path.join(ICI, '..', 'comptes.js'), 'utf8')
+            .replace(/var SUPABASE_URL = '[^']*'/, `var SUPABASE_URL = '${FAUX}'`).replace(/var SUPABASE_ANON_KEY = '[^']*'/, "var SUPABASE_ANON_KEY = 'cle-anon-test'") }));
+          await c.route(FAUX + '/**', async (route) => {
+            const q = route.request(), u = new URL(q.url()), cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*' };
+            if (q.method() === 'OPTIONS') return route.fulfill({ status: 200, headers: cors });
+            const cible = u.pathname === '/functions/v1/paiement' ? 'http://127.0.0.1:54411/' : sb.url + u.pathname + u.search;
+            const h = q.headers();
+            const r = await fetch(cible, { method: q.method(), headers: { 'Content-Type': 'application/json', Accept: h.accept || '', Authorization: h.authorization || '', Origin: url }, body: q.postData() || undefined });
+            return route.fulfill({ status: r.status, headers: { ...cors, 'Content-Type': 'application/json' }, body: await r.text() });
+          });
+          await c.route('https://faux-fedapay.test/**', (route) => {      // le client paie, FedaPay le ramène
+            const id = route.request().url().split('/').pop(); etat.tx[id].status = etat.reponseFedapay;
+            return route.fulfill({ status: 200, contentType: 'text/html', body: `<script>location.href=${JSON.stringify(etat.tx[id].corps.callback_url + '?id=' + id + '&status=approved')}</script>` });
+          });
+        };
+        await brancher(ctx);
+        const erreurs = [];
+        const page = await ctx.newPage(); page.on('pageerror', (e) => erreurs.push(e.message));
+        const connecter = async (p) => { await p.waitForSelector('#ecran-auth', { state: 'visible' }); await p.fill('#auth-email', 'kossi@t.tg'); await p.fill('#auth-mdp', 'motdepasse1'); await p.click('#auth-bouton'); };
+
+        // Ancienne triche : fausses données dans le navigateur + ouverture directe de la page
+        await page.goto(url + '/index.html');
+        await page.evaluate(() => { localStorage.setItem('peg_user', JSON.stringify({ gratuit: true, expiration: 9e15 })); sessionStorage.setItem('peg_free_access', '1'); });
+        await page.click('a[href="menage.html"]');
+        await connecter(page);
+        await page.waitForSelector('#ecran-abonnement .abo-plan[data-plan="pro_jour"]');
+        assert.equal(await page.isVisible('#ecran-dashboard'), false);
+        if (process.env.CAPTURES) await page.screenshot({ path: process.env.CAPTURES + '/abonnement.png' });
+        await page.goto(url + '/menage.html?id=1&status=approved');        // faux retour de paiement
+        await page.waitForSelector('#abo-message.abo-erreur');
+        assert.match(await page.textContent('#abo-message'), /Aucun paiement confirmé/);
+        await page.goto(url + '/menage-v11.html');                          // ancienne page : renvoie vers l'actuelle
+        await page.waitForURL('**/menage.html');
+
+        // Paiement refusé malgré « status=approved » dans l'adresse, puis paiement réel
+        etat.reponseFedapay = 'declined';
+        await page.click('.abo-plan[data-plan="pro_jour"]');
+        await page.waitForSelector('#abo-message.abo-erreur');
+        etat.reponseFedapay = 'approved';
+        await page.click('.abo-plan[data-plan="pro_jour"]');
+        await page.waitForSelector('#ecran-dashboard', { state: 'visible' });
+        assert.match(await page.textContent('#menu-echeance'), /Accès jusqu'au/);
+        assert.equal(new URL(page.url()).search, '');
+        if (process.env.CAPTURES) await page.screenshot({ path: process.env.CAPTURES + '/espace.png' });
+
+        // Pack étudiant : formulaire au premier achat
+        await page.click('#menu-echeance'); await page.click('.abo-plan[data-plan="etu_mois"]');
+        await page.fill('#etu-etablissement', 'Université de Kara'); await page.fill('#etu-numero', 'UK-42-2026');
+        await page.click('#form-etudiant .abo-plan'); await page.waitForSelector('#abo-message.abo-erreur');
+        assert.equal(await page.inputValue('#etu-numero'), 'UK-42-2026', 'saisie conservée');
+        if (process.env.CAPTURES) await page.screenshot({ path: process.env.CAPTURES + '/etudiant.png' });
+        await page.check('#etu-declaration'); await page.click('#form-etudiant .abo-plan');
+        await page.waitForSelector('#ecran-dashboard', { state: 'visible' });
+
+        // Prolonger : le temps s'ajoute
+        const avant = etat.acces['id-kossi@t.tg'];
+        await page.click('#menu-echeance'); await page.click('.abo-plan[data-plan="pro_jour"]');
+        await page.waitForSelector('#ecran-dashboard', { state: 'visible' });
+        assert.equal(etat.acces['id-kossi@t.tg'], avant + 86400e3);
+
+        // Autre téléphone : même compte, accès retrouvé sans repayer
+        const ctx2 = await ctx.browser().newContext(); 
+        await ctx2.route('**/*', (r) => (r.request().url().startsWith(url) ? r.continue() : r.fulfill({ status: 503, body: '' })));
+        await ctx2.route(/supabase\.min\.js/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: fs.readFileSync(path.join(ICI, 'node_modules/@supabase/supabase-js/dist/umd/supabase.js')) }));
+        await brancher(ctx2);
+        const p2 = await ctx2.newPage(); await p2.goto(url + '/agri.html'); await connecter(p2);
+        await p2.waitForSelector('#ecran-dashboard', { state: 'visible' });
+        await ctx2.close();
+
+        // Abonnement terminé pendant le travail : la base refuse, l'écran d'abonnement s'affiche, copie locale gardée
+        await page.fill('#nouveau-projet-nom', 'Maison'); await page.click('text=+ Créer et commencer');
+        await page.waitForSelector('#panel-1', { state: 'visible' });
+        etat.acces['id-kossi@t.tg'] = Date.now() - 1000;
+        for (const [i, v] of ['Frigo', '150', '1', '12'].entries()) await page.fill(`#equipmentTable tr:nth-child(2) td:nth-child(${i + 1}) input`, v);
+        await page.waitForSelector('#ecran-abonnement', { timeout: 15000 });
+        assert.match(await page.evaluate(() => localStorage.getItem('pulsar_brouillon_pr1')), /Frigo/);
+
+        // Base pas encore à jour, ou bibliothèque bloquée : jamais d'accès offert
+        etat.migrationAbsente = true; await page.reload();
+        await page.waitForSelector('#abo-message.abo-erreur');
+        assert.equal(await page.isVisible('#ecran-dashboard'), false);
+        await ctx.route(/supabase\.min\.js/, (r) => r.abort()); await page.reload();
+        await page.waitForSelector('#auth-message.auth-erreur');
+        assert.equal(await page.isVisible('#bandeau-mode-local'), false);
+        assert.equal(await page.isEnabled('#auth-bouton'), false);
+        assert.deepEqual(erreurs, []);
+      });
+    });
+  } finally { procs.forEach((p) => p.kill()); fp.fermer(); sb.fermer(); }
+});

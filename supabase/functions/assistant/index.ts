@@ -16,6 +16,7 @@
 // ================================================================
 import { reponseJson, reponseOptions } from '../_shared/cors.ts';
 import { utilisateurConnecte } from '../_shared/supabase.ts';
+import { refusSansAbonnement } from '../_shared/acces.ts';
 import { resumerProjet, formaterPassages, CONSIGNES_SYSTEME } from '../_shared/rag.ts';
 import { trouverCleGemini, listeModeles, genererTexte, vecteurTexte, ErreurGemini, NOMS_SECRET_GEMINI } from '../_shared/gemini.ts';
 
@@ -69,6 +70,8 @@ async function traiter(req: Request): Promise<Response> {
   const u = await utilisateurConnecte(req);
   if (!u) return reponseJson(req, { erreur: 'Votre session a expiré : déconnectez-vous puis reconnectez-vous.' }, 401);
   const sb = u.sb;
+  const refus = await refusSansAbonnement(req, u.sb);
+  if (refus) return refus;
 
   const question = String(corps.question || '').trim().slice(0, 2000);
   if (!question) return reponseJson(req, { erreur: 'Écrivez votre question.' }, 400);

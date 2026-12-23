@@ -22,8 +22,8 @@ function jwt(sub, email) {
 async function brancherFauxSupabase(ctx, etat) {
   await ctx.route('**/comptes.js', async (route) => {
     const code = fs.readFileSync(path.join(R, 'comptes.js'), 'utf8')
-      .replace("'https://VOTRE_PROJET_A_REMPLACER.supabase.co'", `'${FAUX}'`)
-      .replace("'SUPABASE_ANON_KEY_A_REMPLACER'", "'cle-anon-test'");
+      .replace(/var SUPABASE_URL = '[^']*'/, `var SUPABASE_URL = '${FAUX}'`)
+      .replace(/var SUPABASE_ANON_KEY = '[^']*'/, "var SUPABASE_ANON_KEY = 'cle-anon-test'");
     await route.fulfill({ status: 200, contentType: 'text/javascript', body: code });
   });
   await ctx.route(FAUX + '/**', async (route) => {
@@ -52,6 +52,7 @@ async function brancherFauxSupabase(ctx, etat) {
     if (url.pathname === '/auth/v1/user') return json(200, { id: 'x', email: 'x' });
     if (url.pathname === '/rest/v1/projets' && req.method() === 'GET') return json(200, []);
     if (url.pathname === '/rest/v1/catalogue_partage') return json(200, []);
+    if (url.pathname === '/rest/v1/rpc/pulsar_mon_acces') return json(200, { actif: true, gratuit: true, expire_le: null, maintenant: new Date().toISOString() });
     if (url.pathname === '/functions/v1/irradiation') return json(200, etat.irradiation);
     return json(404, { message: 'non simulé' });
   });

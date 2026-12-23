@@ -27,6 +27,9 @@ globalThis.fetch = (async (entree: any, init?: any) => {
     const p = (b: number) => Object.fromEntries(['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC', 'ANN'].map((m) => [m, m === 'FEB' ? b + 1 : b]));
     return json({ header: { fill_value: -999 }, properties: { parameter: { ALLSKY_SFC_SW_DWN: p(4.97), CLRSKY_SFC_SW_DWN: p(6.1) } } });
   }
+  if (url.startsWith('https://sandbox-api.fedapay.com/')) {   // relayé vers le faux FedaPay du test
+    return vraiFetch(url.replace('https://sandbox-api.fedapay.com', Deno.env.get('FAUX_FEDAPAY')!), init);
+  }
   return vraiFetch(entree, init);
 }) as typeof fetch;
 const serve = Deno.serve;
