@@ -558,7 +558,7 @@ function allerEtape(n, opts) {
   }
   var lib = document.getElementById('etape-libelle');
   var etapeEl = document.querySelector('.w-step[data-step="' + n + '"]');
-  if (lib) lib.textContent = 'Étape ' + n + ' sur ' + NB_ETAPES + (etapeEl ? ' — ' + etapeEl.textContent.replace(/^\s*\d+\s*/, '') : '');
+  if (lib) lib.textContent = 'Étape ' + n + ' sur ' + NB_ETAPES + (etapeEl ? ' — ' + (typeof texteFr === 'function' ? texteFr(etapeEl) : etapeEl.textContent).replace(/^\s*\d+\s*/, '') : '');
   if (n === 1) rafraichirApercusHeures();
   if (n === 2) construireBande24h();
   if (n === 3) construireTableauPanneaux();

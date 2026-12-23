@@ -142,7 +142,7 @@ function poserQuestion(texteImpose) {
   var attente = ajouterMessage('assistant', '⏳ Recherche dans votre projet et la documentation…', null);
   // Le serveur lit le projet ENREGISTRÉ : on enregistre d'abord les dernières saisies
   (ETAT.projetId ? sauvegardeAuto('assistant') : Promise.resolve())
-    .then(function () { return appelFonction('assistant', { question: question, projetId: ETAT.projetId || null, historique: ASSISTANT.historique.slice(-6) }); })
+    .then(function () { return appelFonction('assistant', { question: question, projetId: ETAT.projetId || null, historique: ASSISTANT.historique.slice(-6), langue: typeof langueActuelle === 'function' ? langueActuelle() : 'fr' }); })
     .then(function (j) {
       attente.remove();
       ajouterMessage('assistant', j.reponse || '(réponse vide)', j.sources || []);

@@ -158,6 +158,7 @@ function dessiner3DBlocs(sceneId, opts) {
   }
 
   draw();
+  window.addEventListener('langue-changee', draw);   // légendes redessinées dans la nouvelle langue
 }
 
 function capturerScene3D(sceneId) {

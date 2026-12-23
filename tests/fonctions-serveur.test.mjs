@@ -52,6 +52,10 @@ test('Fonctions serveur réelles (Deno)', { skip: !denoOk && 'Deno absent : déf
       assert.match(gen.corps.contents[2].parts[0].text, /PEG-2026-000007/);
       assert.match(gen.corps.contents[2].parts[0].text, /Tension PV maximale : 500 V/);
       assert.match(gen.corps.systemInstruction.parts[0].text, /N'invente jamais/);
+      assert.doesNotMatch(gen.corps.systemInstruction.parts[0].text, /anglais/, 'réponse en français par défaut');
+      await appeler(54401, { question: 'Is my inverter OK?', langue: 'en' });
+      const en = JSON.parse(fs.readFileSync('/tmp/gemini-54401.json', 'utf8')).filter((x) => x.url.includes(':generateContent')).pop();
+      assert.match(en.corps.systemInstruction.parts[0].text, /Réponds entièrement en anglais/);
       const rpc = sb.etat.appels.find((a) => a.p === '/rest/v1/rpc/rechercher_passages');
       assert.equal(rpc.auth, 'Bearer jeton-valide', 'la recherche se fait avec les droits de l\'utilisateur');
       assert.equal(rpc.corps.vecteur.length, 1024);

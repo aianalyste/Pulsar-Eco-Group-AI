@@ -17,7 +17,7 @@
 import { reponseJson, reponseOptions } from '../_shared/cors.ts';
 import { utilisateurConnecte } from '../_shared/supabase.ts';
 import { refusSansAbonnement } from '../_shared/acces.ts';
-import { resumerProjet, formaterPassages, CONSIGNES_SYSTEME } from '../_shared/rag.ts';
+import { resumerProjet, formaterPassages, CONSIGNES_SYSTEME, CONSIGNE_ANGLAIS } from '../_shared/rag.ts';
 import { trouverCleGemini, listeModeles, genererTexte, vecteurTexte, ErreurGemini, NOMS_SECRET_GEMINI } from '../_shared/gemini.ts';
 
 const lireEnv = (n: string) => Deno.env.get(n);
@@ -102,7 +102,7 @@ async function traiter(req: Request): Promise<Response> {
   ];
 
   try {
-    const r = await genererTexte({ cle, modeles: listeModeles(lireEnv), systeme: CONSIGNES_SYSTEME, messages });
+    const r = await genererTexte({ cle, modeles: listeModeles(lireEnv), systeme: CONSIGNES_SYSTEME + (corps.langue === 'en' ? CONSIGNE_ANGLAIS : ''), messages });
     return reponseJson(req, { reponse: r.texte, sources, rechercheSemantique: !!vecteur, modele: r.modele });
   } catch (e) {
     const err = e as ErreurGemini;

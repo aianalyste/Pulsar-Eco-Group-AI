@@ -9,10 +9,10 @@
 // ================================================================
 
 var IMPORT_COLONNES = {
-  nom: ['nom', 'appareil', 'designation', 'equipement', 'nom de l appareil', 'recepteur', 'materiel', 'article'],
-  pu: ['puissance', 'puissance unitaire', 'p unitaire', 'watt', 'watts', 'w', 'pu', 'puissance w'],
-  nombre: ['nombre', 'quantite', 'qte', 'qty', 'nb', 'nombre d appareils', 'unites'],
-  temps: ['temps', 'duree', 'heures', 'temps d utilisation', 'h jour', 'utilisation', 'heures par jour', 'h']
+  nom: ['nom', 'appareil', 'designation', 'equipement', 'nom de l appareil', 'recepteur', 'materiel', 'article', 'appliance', 'appliance name', 'name', 'equipment', 'device', 'item'],
+  pu: ['puissance', 'puissance unitaire', 'p unitaire', 'watt', 'watts', 'w', 'pu', 'puissance w', 'power', 'unit power', 'wattage'],
+  nombre: ['nombre', 'quantite', 'qte', 'qty', 'nb', 'nombre d appareils', 'unites', 'number', 'quantity', 'units'],
+  temps: ['temps', 'duree', 'heures', 'temps d utilisation', 'h jour', 'utilisation', 'heures par jour', 'h', 'time', 'usage time', 'usage', 'hours', 'duration']
 };
 var _importLignes = [];
 
@@ -78,6 +78,7 @@ function telechargerModeleExcel() {
     ['Ventilateur', 75, 2, 6],
     ['Wi-Fi', 12, 1, 24]
   ];
+  if (typeof T === 'function') donnees = donnees.map(function (l) { return l.map(T); });   // modèle dans la langue affichée
   var ws = XLSX.utils.aoa_to_sheet(donnees);
   ws['!cols'] = [{ wch: 28 }, { wch: 24 }, { wch: 10 }, { wch: 28 }];
   var wb = XLSX.utils.book_new();
