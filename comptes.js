@@ -42,6 +42,10 @@ function initBackend() {
         lock: function (nom, delai, fn) { return fn(); } }
     });
     _modeLocal = false;
+  } else if (cleRenseignee(SUPABASE_URL) && cleRenseignee(SUPABASE_ANON_KEY)) {
+    // Bibliothèque Supabase non chargée (réseau, bloqueur) : jamais de repli sur le mode démonstration
+    _modeLocal = false;
+    console.error('Bibliothèque Supabase non chargée : connexion impossible.');
   } else {
     _modeLocal = true;
     console.warn('Supabase non configuré (comptes.js) : mode démonstration local.');
@@ -203,6 +207,10 @@ function seDeconnecter() {
 function utilisateurActuel() { return _utilisateur; }
 
 function surChangementAuth(callback) {
+  if (!_modeLocal && !_sb) {
+    setTimeout(function () { callback(null); messageAuth('Le service de connexion n\'a pas pu se charger. Vérifiez votre connexion internet puis rechargez la page.'); occuperAuth(true); }, 0);
+    return;
+  }
   if (!_modeLocal && _sb) {
     _sb.auth.onAuthStateChange(function (evenement, session) {
       _utilisateur = session ? session.user : null;

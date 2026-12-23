@@ -1,329 +1,248 @@
 // ================================================================
-//  PULSAR ECO GROUP — Système de paiement FedaPay v8
-//  Mode SANDBOX (test) → changer clés pour passer en LIVE
+//  PULSAR ECO GROUP — ABONNEMENT ET PAIEMENT
+//  L'abonnement est lié au COMPTE du client et vérifié par Supabase :
+//  il le retrouve sur n'importe quel téléphone. Ce fichier n'affiche que
+//  ce que le serveur répond ; il ne décide jamais lui-même de l'accès.
+//  - prix et durées : table « pulsar_plans » (Supabase)
+//  - paiement : fonction serveur « paiement » (FedaPay)
+//  - accès gratuit : Supabase > SQL Editor (voir CONFIGURATION.md)
+//  ⚠️ AUCUNE CLÉ FEDAPAY ICI. La clé secrète va uniquement dans
+//     Supabase > Edge Functions > Secrets : FEDAPAY_SECRET_KEY
 // ================================================================
 
-// ===== CLÉS API FEDAPAY =====
-// Les vraies clés ont été retirées. Remplacez les valeurs ci-dessous avant de redéployer.
+var EMOJIS_PLANS = { heure: '⏱️', jour: '📅', semaine: '📆', mois: '🗓️', annee: '🏆' };
 
-// ⚠️ REMPLACE ICI PAR TA VRAIE CLÉ AVANT DE REDÉPLOYER — clé PUBLIQUE FedaPay LIVE (commence par pk_live_)
-var FEDAPAY_PUBLIC_KEY  = 'pk_live_CbugeP6iq5KXOaGORxXVh02d';
-var FEDAPAY_ENV         = 'live'; // 'live' en production, 'sandbox' pour les tests
+// ---------------------------------------------------------------- Page d'accueil
+// L'accueil laisse passer : la connexion et l'abonnement sont contrôlés dans le module.
+function verifierAcces() { return true; }
+function afficherBandeauUser() { /* l'échéance est affichée dans le menu du module */ }
+function afficherPageAbonnement() { afficherEcranAbonnement(); }
 
-// MODE TEST (sandbox) — pour tester, commentez les 2 lignes ci-dessus et décommentez celles-ci :
-// ⚠️ REMPLACE ICI PAR TA VRAIE CLÉ AVANT DE REDÉPLOYER — clé PUBLIQUE FedaPay SANDBOX (commence par pk_sandbox_)
-// var FEDAPAY_PUBLIC_KEY  = 'pk_sandbox_PZB9-wd6_loCHeOSoV-C__dg';
-// var FEDAPAY_ENV         = 'sandbox';
+// ---------------------------------------------------------------- État de l'accès
+var ACCES = null;            // { uid, actif, gratuit, fin } — « fin » à l'heure de cet appareil
+var _minuterieAcces = null;
+var _verification = null;    // vérification en cours : { uid, suite } (une seule à la fois)
 
-// ⚠️ CLÉ SECRÈTE FedaPay (sk_live_ / sk_sandbox_) : NE JAMAIS LA METTRE DANS CE FICHIER.
-// Ce fichier est public (GitHub Pages) et le navigateur n'en a pas besoin.
-// Si un traitement serveur en a besoin, elle se met UNIQUEMENT dans les secrets Supabase :
-//   supabase secrets set FEDAPAY_SECRET_KEY=CLE_SECRETE_FEDAPAY_A_REMPLACER
+// Au retour de FedaPay, l'adresse contient ?id=…&status=… : on demande alors au serveur de vérifier.
+// Ces valeurs ne prouvent rien et ne sont pas utilisées.
+var _retourPaiement = (function () {
+  if (typeof location === 'undefined' || typeof URLSearchParams === 'undefined') return false;
+  var q = new URLSearchParams(location.search);
+  if (!q.has('id') || !q.has('status')) return false;
+  history.replaceState(history.state, '', location.pathname);
+  return true;
+})();
 
-// ===== PLANS D'ABONNEMENT =====
-var PLANS = [
-  { id:'heure',   label:'1 Heure',   prix:500,    duree:1*60*60*1000,        emoji:'⏱️', desc:'Accès 1 heure' },
-  { id:'jour',    label:'1 Jour',    prix:1000,   duree:24*60*60*1000,       emoji:'📅', desc:'Accès 24 heures' },
-  { id:'semaine', label:'1 Semaine', prix:3000,   duree:7*24*60*60*1000,     emoji:'📆', desc:'Accès 7 jours' },
-  { id:'mois',    label:'1 Mois',    prix:15000,  duree:30*24*60*60*1000,    emoji:'🗓️', desc:'Accès 30 jours' },
-  { id:'annee',   label:'1 An',      prix:100000, duree:365*24*60*60*1000,   emoji:'🏆', desc:'Accès 365 jours' }
-];
+function enregistrerAcces(a) {
+  var u = utilisateurActuel();
+  // Durée restante calculée avec l'horloge du serveur : l'heure du téléphone peut être fausse
+  var fin = a.expire_le ? Date.now() + (Date.parse(a.expire_le) - Date.parse(a.maintenant)) : null;
+  ACCES = { uid: u ? u.id : null, actif: !!a.actif, gratuit: !!a.gratuit, fin: fin };
+  clearTimeout(_minuterieAcces);
+  if (ACCES.actif && !ACCES.gratuit && fin) {
+    // Dernier enregistrement un peu avant la fin, puis nouvelle vérification
+    _minuterieAcces = setTimeout(finAccesProche, Math.min(Math.max(fin - Date.now() - 20000, 0), 2000000000));
+  }
+  afficherEcheance();
+  return ACCES;
+}
 
-// ===== COMPTES GRATUITS =====
-// Pour ajouter un utilisateur gratuit: { contact:'email_ou_tel', nom:'Nom' }
-var COMPTES_GRATUITS = [
-  { contact: 'blanckombate93@gmail.com', nom: 'Admin Blanck' },
-  { contact: '92196727',                 nom: 'Frère Admin' },
-  { contact: '+22892196727',             nom: 'Frère Admin' }
-];
+function finAccesProche() {
+  if (!ACCES || !ACCES.fin) return;
+  var reste = ACCES.fin - Date.now();
+  if (reste > 25000) { _minuterieAcces = setTimeout(finAccesProche, Math.min(reste - 20000, 2000000000)); return; }
+  if (ETAT.projetId) sauvegardeAuto('fin abonnement');
+  _minuterieAcces = setTimeout(accesTermine, Math.max(reste, 0) + 1000);
+}
 
-// ================================================================
-//  VÉRIFICATION ACCÈS
-// ================================================================
-function verifierAcces() {
-  // Vérifier compte gratuit en mémoire session
-  var free = sessionStorage.getItem('peg_free_access');
-  if (free === '1') return true;
+// Déconnexion : rien de l'accès précédent ne reste en mémoire
+function oublierAcces() {
+  ACCES = null; _verification = null; _paiementEnCours = false;
+  clearTimeout(_minuterieAcces);
+  fermerEcranAbonnement();
+}
 
-  var raw = localStorage.getItem('peg_user');
-  if (!raw) return false;
-  try {
-    var u = JSON.parse(raw);
-    if (u.gratuit) return true;
-    if (u.expiration && Date.now() < u.expiration) return true;
-  } catch(e) {}
+// Le serveur a refusé, ou l'échéance est passée : on revérifie
+function accesTermine() {
+  ACCES = null;
+  accesOuvert(function () { /* toujours actif (renouvelé ailleurs) : rien à changer */ });
+}
+
+// true : accès confirmé, continuer. false : la suite sera appelée si le serveur confirme.
+function accesOuvert(suite) {
+  if (estModeLocal()) return true;
+  var u = utilisateurActuel();
+  if (!u) { afficherEcranAuth(); return false; }
+  if (ACCES && ACCES.uid === u.id && ACCES.actif && (ACCES.gratuit || Date.now() < ACCES.fin)) return true;
+  if (_verification && _verification.uid === u.id) { _verification.suite = suite; return false; }
+  if (_retourPaiement) { _retourPaiement = false; afficherEcranAbonnement(suite); confirmerPaiement(suite); return false; }
+  if (document.getElementById('ecran-abonnement') && _paiementEnCours) return false;
+  var v = _verification = { uid: u.id, suite: suite };
+  lireAcces().then(function (a) {
+    if (_verification !== v) return;                 // compte changé entre-temps
+    _verification = null;
+    if (enregistrerAcces(a).actif) { fermerEcranAbonnement(); v.suite(); } else afficherEcranAbonnement(v.suite);
+  }).catch(function (e) {
+    if (_verification !== v) return;
+    _verification = null;
+    console.warn('Vérification de l\'abonnement :', e && e.message);
+    afficherEcranAbonnement(suite);
+    messageAbonnement('Impossible de vérifier votre abonnement. Contrôlez votre connexion internet puis réessayez.', 'erreur',
+      { libelle: 'Réessayer', action: function () { accesOuvert(suite); } });
+  });
   return false;
 }
 
-function getInfoUser() {
-  var raw = localStorage.getItem('peg_user');
-  if (!raw) return null;
-  try { return JSON.parse(raw); } catch(e) { return null; }
+function lireAcces() {
+  return avecDelai(_sb.rpc('pulsar_mon_acces')).then(function (r) { if (r.error) throw r.error; return r.data; });
 }
 
-function deconnexion() {
-  localStorage.removeItem('peg_user');
-  sessionStorage.removeItem('peg_free_access');
-  window.location.href = 'index.html';
+function appelerPaiement(corps) {
+  return jetonSession().then(function (jeton) {
+    return avecDelai(fetch(SUPABASE_URL + '/functions/v1/paiement', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_ANON_KEY, 'Authorization': 'Bearer ' + jeton },
+      body: JSON.stringify(corps)
+    }), 45000);
+  }).then(function (r) {
+    return r.json().catch(function () { return {}; }).then(function (j) {
+      if (!r.ok) throw new Error(j.erreur || 'Le service de paiement ne répond pas (' + r.status + ').');
+      return j;
+    });
+  }, function () { throw new Error('Impossible de joindre le serveur. Vérifiez votre connexion internet puis réessayez.'); });
 }
 
-function afficherBandeauUser() {
-  var u = getInfoUser();
-  var free = sessionStorage.getItem('peg_free_access') === '1';
-  if (!u && !free) return;
-  var contact = u ? (u.contact || 'Utilisateur') : 'Accès gratuit';
-  var reste = (u && u.gratuit) || free ? '∞' :
-    (u && u.expiration ? Math.max(0, Math.ceil((u.expiration - Date.now())/(1000*60*60))) + 'h restante(s)' : '');
-  var div = document.createElement('div');
-  div.id = 'bandeau-user';
-  div.style.cssText = 'background:#1b5e20;color:#fff;padding:7px 16px;display:flex;justify-content:space-between;align-items:center;font-size:.82rem;position:sticky;top:0;z-index:100;';
-  div.innerHTML =
-    '<span>✅ ' + contact + (reste?' — '+reste:'') + '</span>' +
-    '<button onclick="deconnexion()" style="background:rgba(255,255,255,0.18);border:none;color:#fff;padding:4px 10px;border-radius:5px;cursor:pointer;font-size:.78rem;">Déconnexion</button>';
-  document.body.insertBefore(div, document.body.firstChild);
+// ---------------------------------------------------------------- Écran d'abonnement
+function dateEcheance(ms) {
+  return new Date(ms).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
-// ================================================================
-//  PAGE D'ABONNEMENT — AFFICHAGE
-// ================================================================
-function afficherPageAbonnement(moduleNom) {
-  document.body.innerHTML = '';
-  document.body.style.cssText = 'margin:0;padding:0;font-family:Segoe UI,Arial,sans-serif;background:#0a192f;min-height:100vh;color:#fff;';
+// Petite ligne sous l'email, dans le menu du module
+function afficherEcheance() {
+  var email = document.getElementById('tdb-email');
+  if (!email) return;
+  var l = document.getElementById('menu-echeance');
+  if (!l) {
+    l = document.createElement('button');
+    l.type = 'button'; l.id = 'menu-echeance';
+    l.onclick = function () { afficherEcranAbonnement(); };
+    email.parentNode.insertBefore(l, email.nextSibling);
+  }
+  l.hidden = !ACCES || !ACCES.actif;
+  if (l.hidden) return;
+  l.disabled = ACCES.gratuit;
+  l.textContent = ACCES.gratuit ? 'Accès illimité' : 'Accès jusqu\'au ' + dateEcheance(ACCES.fin) + ' · Prolonger';
+}
 
-  var html = `
-  <div style="max-width:560px;margin:0 auto;padding:20px 16px;">
-    <div style="text-align:center;padding:28px 0 18px;">
-      <img src="images/Pulsar Icon.jpeg" style="width:65px;border-radius:50%;margin-bottom:10px;">
-      <h1 style="color:#4fc3f7;margin:0;font-size:1.3rem;">PULSAR ECO GROUP</h1>
-      <p style="color:#90caf9;margin:5px 0 0;font-size:.88rem;">Module : <strong style="color:#ffee58;">${moduleNom}</strong></p>
-    </div>
+var _suiteAbonnement = null;
 
-    <!-- RECONNEXION -->
-    <div style="background:rgba(255,255,255,0.06);border:1px solid rgba(79,195,247,0.25);border-radius:12px;padding:18px;margin-bottom:16px;">
-      <h3 style="color:#ffee58;margin:0 0 12px;font-size:.92rem;">👤 Déjà abonné ? Entrez votre contact</h3>
-      <input id="login-contact" type="text" placeholder="Email ou numéro de téléphone"
-        style="width:100%;padding:10px 12px;border-radius:8px;border:1.5px solid #546e7a;background:#1a2a3a;color:#fff;box-sizing:border-box;font-size:.9rem;margin-bottom:10px;">
-      <button onclick="tentativeReconnexion()"
-        style="width:100%;padding:11px;background:#1565c0;color:#fff;border:none;border-radius:8px;font-size:.92rem;cursor:pointer;font-weight:600;">
-        ✅ Accéder à mon compte
-      </button>
-    </div>
+function fermerEcranAbonnement() {
+  var e = document.getElementById('ecran-abonnement');
+  if (e) e.remove();
+}
 
-    <!-- PLANS -->
-    <div style="background:rgba(255,255,255,0.05);border:1px solid rgba(79,195,247,0.2);border-radius:12px;padding:18px;margin-bottom:16px;">
-      <h2 style="color:#fff;margin:0 0 5px;font-size:1rem;">💳 Choisir un abonnement</h2>
-      <p style="color:#90caf9;font-size:.82rem;margin:0 0 16px;">Paiement sécurisé via FedaPay · T-Money ou Flooz</p>
-      <div id="plans-liste"></div>
-    </div>
-
-    <div style="text-align:center;padding:8px 0;">
-      <a href="index.html" style="color:#90caf9;font-size:.83rem;">← Retour à l'accueil</a>
-    </div>
-  </div>
-
-  <!-- MODAL PAIEMENT -->
-  <div id="modal-pay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.88);z-index:9000;overflow-y:auto;">
-    <div style="max-width:480px;margin:30px auto;padding:16px;">
-      <div id="modal-body" style="background:#0d2244;border-radius:14px;padding:26px;border:1.5px solid rgba(79,195,247,0.35);"></div>
-    </div>
-  </div>
-  `;
-  document.body.innerHTML = html;
-
-  // Remplir plans
-  var liste = document.getElementById('plans-liste');
-  PLANS.forEach(function(p) {
-    var d = document.createElement('div');
-    d.style.cssText = 'display:flex;align-items:center;justify-content:space-between;background:rgba(21,101,192,0.18);border:1px solid rgba(21,101,192,0.4);border-radius:9px;padding:13px 15px;margin-bottom:9px;cursor:pointer;transition:background .2s;';
-    d.onmouseover = function(){this.style.background='rgba(21,101,192,0.36)';};
-    d.onmouseout  = function(){this.style.background='rgba(21,101,192,0.18)';};
-    d.innerHTML =
-      '<div style="display:flex;align-items:center;gap:10px;">' +
-        '<span style="font-size:1.5rem;">' + p.emoji + '</span>' +
-        '<div><div style="font-weight:700;font-size:.95rem;">' + p.label + '</div>' +
-        '<div style="color:#90caf9;font-size:.78rem;">' + p.desc + '</div></div>' +
+function afficherEcranAbonnement(suite) {
+  _suiteAbonnement = suite || function () { afficherTableauDeBord('accueil'); };
+  var actif = !!(ACCES && ACCES.actif);
+  if (typeof ETAT !== 'undefined' && ETAT.projetId) {
+    // Projet ouvert : copie de secours, reprise à la réouverture
+    lireChampsVersEtat(); copieBrouillonLocal();
+    if (actif) sauvegardeAuto('abonnement');
+    ETAT.projetId = null;
+  }
+  ['ecran-auth', 'ecran-dashboard', 'ecran-wizard', 'menu-lateral'].forEach(function (id) { var e = document.getElementById(id); if (e) e.style.display = 'none'; });
+  document.body.classList.remove('app-connecte');
+  fermerEcranAbonnement();
+  _paiementEnCours = false;
+  var u = utilisateurActuel();
+  var z = document.createElement('div');
+  z.id = 'ecran-abonnement';
+  z.innerHTML =
+    '<div class="abo-boite">' +
+      '<h2>' + (actif ? 'Prolonger votre accès' : 'Choisissez votre abonnement') + '</h2>' +
+      '<p class="abo-compte">Compte : <strong id="abo-email"></strong></p>' +
+      '<p class="abo-aide">' + (actif ? 'Le temps acheté s\'ajoute au temps qu\'il vous reste.' : 'L\'abonnement est lié à votre compte : vous le retrouvez sur tous vos appareils. Vos projets enregistrés sont conservés.') + '</p>' +
+      '<div id="abo-message" role="status" aria-live="polite"></div>' +
+      '<div id="abo-plans"><p class="abo-aide">⏳ Chargement des formules…</p></div>' +
+      '<p class="abo-aide">Paiement par T-Money ou Flooz sur la page sécurisée de FedaPay.</p>' +
+      '<div class="abo-actions">' +
+        '<button type="button" id="abo-verifier">J\'ai déjà payé : vérifier</button>' +
+        (actif ? '<button type="button" id="abo-retour">← Retour à mon espace</button>' : '<button type="button" id="abo-deconnexion">Changer de compte</button>') +
       '</div>' +
-      '<div style="display:flex;align-items:center;gap:10px;">' +
-        '<span style="color:#ffee58;font-weight:700;font-size:.98rem;">' + p.prix.toLocaleString() + ' FCFA</span>' +
-        '<button style="background:#2e7d32;color:#fff;border:none;border-radius:6px;padding:7px 14px;cursor:pointer;font-weight:600;font-size:.82rem;">Payer</button>' +
-      '</div>';
-    d.onclick = function() { ouvrirPaiement(p); };
-    liste.appendChild(d);
+    '</div>';
+  var auth = document.getElementById('ecran-auth');
+  auth.parentNode.insertBefore(z, auth.nextSibling);          // même place que l'écran de connexion
+  document.getElementById('abo-email').textContent = u ? u.email : '';
+  document.getElementById('abo-verifier').onclick = function () { confirmerPaiement(_suiteAbonnement); };
+  if (actif) document.getElementById('abo-retour').onclick = function () { fermerEcranAbonnement(); _suiteAbonnement(); };
+  else document.getElementById('abo-deconnexion').onclick = function () { deconnexion(); };
+  chargerPlans();
+  window.scrollTo({ top: 0 });
+}
+
+function messageAbonnement(texte, type, action) {
+  var m = document.getElementById('abo-message');
+  if (!m) return;
+  m.className = texte ? 'abo-' + (type || 'info') : '';
+  m.textContent = texte || '';
+  if (action) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.textContent = action.libelle; b.onclick = action.action;
+    m.appendChild(b);
+  }
+}
+
+var _paiementEnCours = false;
+function occuperAbonnement(occupe) {
+  _paiementEnCours = !!occupe;
+  document.querySelectorAll('#abo-plans button, #abo-verifier').forEach(function (b) { b.disabled = !!occupe; });
+}
+
+function chargerPlans() {
+  avecDelai(_sb.from('pulsar_plans').select('id,libelle,prix').order('ordre')).then(function (r) {
+    if (r.error) throw r.error;
+    var liste = document.getElementById('abo-plans');
+    if (!liste) return;
+    liste.innerHTML = '';
+    r.data.forEach(function (p) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'abo-plan'; b.setAttribute('data-plan', p.id);
+      var nom = document.createElement('span'), prix = document.createElement('strong');
+      nom.textContent = (EMOJIS_PLANS[p.id] || '☀️') + ' ' + p.libelle;
+      prix.textContent = Number(p.prix).toLocaleString('fr-FR') + ' FCFA';
+      b.appendChild(nom); b.appendChild(prix);
+      b.onclick = function () { payer(p.id); };
+      liste.appendChild(b);
+    });
+  }).catch(function () {
+    var liste = document.getElementById('abo-plans');
+    if (!liste) return;
+    liste.innerHTML = '<button type="button" class="abo-plan">Formules non chargées : réessayer</button>';
+    liste.firstChild.onclick = chargerPlans;
   });
 }
 
-// ================================================================
-//  OUVERTURE MODAL PAIEMENT — étapes
-// ================================================================
-function ouvrirPaiement(plan) {
-  var modal = document.getElementById('modal-pay');
-  var body  = document.getElementById('modal-body');
-  modal.style.display = 'block';
-
-  body.innerHTML = `
-    <h2 style="color:#4fc3f7;margin:0 0 5px;font-size:1.05rem;">${plan.emoji} ${plan.label} — ${plan.prix.toLocaleString()} FCFA</h2>
-    <p style="color:#90caf9;font-size:.82rem;margin:0 0 18px;">Paiement mobile sécurisé</p>
-
-    <!-- Étape 1: Choix opérateur -->
-    <p style="font-weight:600;margin:0 0 10px;font-size:.9rem;">① Choisissez votre opérateur :</p>
-    <div style="display:flex;gap:12px;margin-bottom:18px;">
-      <button id="btn-tmoney" onclick="choisirOperateur('tmoney')"
-        style="flex:1;padding:14px;background:rgba(255,165,0,0.15);border:2px solid #ff9800;border-radius:10px;color:#ff9800;font-weight:700;font-size:.9rem;cursor:pointer;transition:all .2s;">
-        📱 T-Money<br><span style="font-size:.7rem;font-weight:400;">Mixx by YAS</span>
-      </button>
-      <button id="btn-flooz" onclick="choisirOperateur('flooz')"
-        style="flex:1;padding:14px;background:rgba(30,136,229,0.15);border:2px solid #1e88e5;border-radius:10px;color:#1e88e5;font-weight:700;font-size:.9rem;cursor:pointer;transition:all .2s;">
-        📱 Flooz<br><span style="font-size:.7rem;font-weight:400;">Moov Money</span>
-      </button>
-    </div>
-
-    <!-- Étape 2: Numéro -->
-    <div id="etape2" style="display:none;">
-      <p style="font-weight:600;margin:0 0 8px;font-size:.9rem;">② Votre numéro de téléphone :</p>
-      <input id="num-tel" type="tel" placeholder="Ex: 92196727 ou +22892196727"
-        style="width:100%;padding:10px;border-radius:8px;border:1.5px solid #546e7a;background:#1a2a3a;color:#fff;box-sizing:border-box;font-size:.9rem;margin-bottom:10px;">
-      <p style="font-weight:600;margin:0 0 8px;font-size:.9rem;">③ Votre email (pour reconnexion) :</p>
-      <input id="num-email" type="text" placeholder="votre@email.com ou numéro"
-        style="width:100%;padding:10px;border-radius:8px;border:1.5px solid #546e7a;background:#1a2a3a;color:#fff;box-sizing:border-box;font-size:.9rem;margin-bottom:16px;">
-      <button onclick="lancerPaiementFedapay()"
-        style="width:100%;padding:13px;background:linear-gradient(135deg,#2e7d32,#1b5e20);color:#fff;border:none;border-radius:10px;font-size:.97rem;cursor:pointer;font-weight:700;margin-bottom:10px;">
-        🔒 Payer ${plan.prix.toLocaleString()} FCFA maintenant
-      </button>
-    </div>
-
-    <div id="statut-pay" style="display:none;"></div>
-
-    <button onclick="document.getElementById('modal-pay').style.display='none'"
-      style="width:100%;padding:9px;background:transparent;color:#90caf9;border:1px solid #546e7a;border-radius:8px;font-size:.88rem;cursor:pointer;margin-top:6px;">
-      ← Retour
-    </button>
-  `;
-
-  // Stocker le plan courant
-  window._planCourant = plan;
-  window._operateurCourant = null;
+function payer(planId) {
+  occuperAbonnement(true);
+  messageAbonnement('⏳ Ouverture de la page de paiement…');
+  appelerPaiement({ action: 'creer', plan: planId, retour: location.origin + location.pathname }).then(function (r) {
+    location.href = r.url;
+  }).catch(function (e) { messageAbonnement(e.message, 'erreur'); occuperAbonnement(false); });
 }
 
-function choisirOperateur(op) {
-  window._operateurCourant = op;
-  document.getElementById('btn-tmoney').style.background = op==='tmoney' ? 'rgba(255,165,0,0.35)' : 'rgba(255,165,0,0.15)';
-  document.getElementById('btn-flooz').style.background  = op==='flooz'  ? 'rgba(30,136,229,0.35)' : 'rgba(30,136,229,0.15)';
-  document.getElementById('etape2').style.display = 'block';
-}
-
-// ================================================================
-//  PAIEMENT FEDAPAY — Intégration complète
-// ================================================================
-function lancerPaiementFedapay() {
-  var plan     = window._planCourant;
-  var operateur= window._operateurCourant;
-  var tel      = document.getElementById('num-tel').value.trim();
-  var email    = document.getElementById('num-email').value.trim();
-
-  if (!operateur) { alert('Veuillez choisir un opérateur !'); return; }
-  if (!tel)       { alert('Veuillez entrer votre numéro de téléphone !'); return; }
-  if (!email)     { alert('Veuillez entrer votre email ou numéro pour la reconnexion !'); return; }
-
-  var statut = document.getElementById('statut-pay');
-  statut.style.display = 'block';
-  statut.innerHTML = '<div style="background:#e3f2fd;border:1px solid #1976d2;border-radius:8px;padding:14px;text-align:center;color:#1565c0;margin-bottom:10px;">⏳ Connexion à FedaPay en cours...</div>';
-
-  // Charger le SDK FedaPay
-  if (!window.FedaPay) {
-    var script = document.createElement('script');
-    script.src = 'https://cdn.fedapay.com/checkout.js?v=1.1.7';
-    script.onload = function() { initFedaPay(plan, operateur, tel, email, statut); };
-    script.onerror = function() {
-      statut.innerHTML = '<div style="background:#ffebee;border:1px solid red;border-radius:8px;padding:14px;color:red;">❌ Impossible de charger FedaPay. Vérifiez votre connexion internet.</div>';
-    };
-    document.head.appendChild(script);
-  } else {
-    initFedaPay(plan, operateur, tel, email, statut);
-  }
-}
-
-function initFedaPay(plan, operateur, tel, email, statut) {
-  try {
-    // Mapper opérateur → méthode FedaPay
-    var methodMap = { tmoney: 'mtn', flooz: 'moov' };
-    var method = methodMap[operateur] || 'mtn';
-
-    // Formater numéro téléphone
-    var telFormate = tel.replace(/\s/g,'').replace(/^\+228/,'').replace(/^228/,'');
-
-    statut.innerHTML = '<div style="background:#e8f5e9;border:1px solid #43a047;border-radius:8px;padding:14px;text-align:center;color:#1b5e20;">✅ FedaPay chargé — ouverture du paiement...</div>';
-
-    FedaPay.init({
-      public_key: FEDAPAY_PUBLIC_KEY,
-      transaction: {
-        amount:      plan.prix,
-        description: 'Pulsar Eco Group — ' + plan.label,
-        callback_url: window.location.origin + '/webhook.html'
-      },
-      customer: {
-        email:        email.indexOf('@') > -1 ? email : email + '@pulsareco.tg',
-        phone_number: { number: telFormate, country: 'TG' }
-      },
-      currency: { iso: 'XOF' },
-      onComplete: function(resp) {
-        if (resp.reason === FedaPay.CHECKOUT_COMPLETED) {
-          activerAcces(plan, email || tel, resp.transaction);
-          statut.innerHTML = '<div style="background:#e8f5e9;border:2px solid #43a047;border-radius:10px;padding:18px;text-align:center;">' +
-            '<div style="font-size:2.5rem;margin-bottom:10px;">✅</div>' +
-            '<h3 style="color:#1b5e20;margin:0 0 8px;">Paiement réussi !</h3>' +
-            '<p style="color:#2e7d32;">Accès activé pour : <strong>' + (email||tel) + '</strong></p>' +
-            '<button onclick="window.location.reload()" style="margin-top:12px;padding:11px 24px;background:#1565c0;color:#fff;border:none;border-radius:8px;cursor:pointer;font-weight:700;">🚀 Accéder au module</button>' +
-            '</div>';
-        } else {
-          statut.innerHTML = '<div style="background:#ffebee;border:1px solid red;border-radius:8px;padding:14px;color:red;">❌ Paiement échoué ou annulé. Veuillez réessayer.</div>';
-        }
-      }
-    }).open();
-
-  } catch(err) {
-    statut.innerHTML = '<div style="background:#ffebee;border:1px solid red;border-radius:8px;padding:14px;color:red;">❌ Erreur FedaPay : ' + err.message + '</div>';
-  }
-}
-
-function activerAcces(plan, contact, transaction) {
-  var userData = {
-    contact:    contact,
-    planId:     plan.id,
-    dateAchat:  Date.now(),
-    expiration: Date.now() + plan.duree,
-    transId:    transaction ? transaction.id : 'local-' + Date.now(),
-    statut:     'actif'
-  };
-  localStorage.setItem('peg_user', JSON.stringify(userData));
-}
-
-// ================================================================
-//  RECONNEXION
-// ================================================================
-function tentativeReconnexion() {
-  var contact = (document.getElementById('login-contact').value || '').trim();
-  if (!contact) { alert('Veuillez entrer votre email ou numéro !'); return; }
-
-  // Vérifier compte gratuit
-  var normalise = contact.replace(/\s/g,'').replace(/^\+228/,'').replace(/^228/,'');
-  for (var i=0; i<COMPTES_GRATUITS.length; i++) {
-    var c = COMPTES_GRATUITS[i].contact.replace(/\s/g,'').replace(/^\+228/,'').replace(/^228/,'');
-    if (c === normalise || COMPTES_GRATUITS[i].contact === contact) {
-      sessionStorage.setItem('peg_free_access','1');
-      localStorage.setItem('peg_user', JSON.stringify({contact:contact, gratuit:true}));
-      alert('✅ Bienvenue, '+COMPTES_GRATUITS[i].nom+' ! Accès gratuit activé.');
-      window.location.reload();
-      return;
-    }
-  }
-
-  // Vérifier abonnement existant
-  var u = getInfoUser();
-  if (u && u.contact === contact && u.expiration && Date.now() < u.expiration) {
-    alert('✅ Reconnexion réussie !');
-    window.location.reload();
-    return;
-  }
-
-  alert('❌ Aucun abonnement actif pour ce contact.\nSi vous venez de payer, attendez quelques secondes et réessayez.');
+// Demande au serveur d'interroger FedaPay. Le paiement mobile peut prendre quelques secondes : plusieurs essais.
+function confirmerPaiement(suite, essai) {
+  essai = essai || 1;
+  occuperAbonnement(true);
+  messageAbonnement('⏳ Vérification de votre paiement…');
+  var uid = (utilisateurActuel() || {}).id;
+  appelerPaiement({ action: 'verifier' }).then(function (r) {
+    if ((utilisateurActuel() || {}).id !== uid) return;
+    if (r.enAttente && essai < 6) { setTimeout(function () { if (document.getElementById('ecran-abonnement')) confirmerPaiement(suite, essai + 1); }, 4000); return; }
+    occuperAbonnement(false);
+    if (enregistrerAcces(r.acces).actif) { fermerEcranAbonnement(); (suite || _suiteAbonnement)(); return; }
+    messageAbonnement(r.enAttente
+      ? 'Votre paiement est encore en cours chez l\'opérateur. Validez-le sur votre téléphone, puis cliquez sur « J\'ai déjà payé : vérifier ».'
+      : 'Aucun paiement confirmé pour ce compte. Si vous avez été débité, écrivez-nous sur WhatsApp au +228 92 19 67 27.', 'erreur');
+  }).catch(function (e) { occuperAbonnement(false); messageAbonnement(e.message, 'erreur'); });
 }

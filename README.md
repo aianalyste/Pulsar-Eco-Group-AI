@@ -20,74 +20,15 @@ Pulsar-Eco-Group/
 
 ---
 
-## 1️⃣ Ajouter un utilisateur GRATUIT
+## 1️⃣ à 4️⃣ Abonnements, accès gratuits, tarifs et paiement
 
-**Fichier :** `paiement.js` — Cherchez `var COMPTES_GRATUITS`
+L'abonnement est lié au compte du client et vérifié par Supabase. Tout se règle dans Supabase, plus dans `paiement.js` : voir **CONFIGURATION.md, section 8**.
 
-```javascript
-var COMPTES_GRATUITS = [
-  { contact: 'blanckombate93@gmail.com', nom: 'Admin Blanck' },
-  { contact: '92196727',                 nom: 'Frère Admin' },
-  // Ajoutez ici :
-  { contact: 'nouveau@email.com',        nom: 'Nom Patron' },
-  { contact: '90000000',                 nom: 'Autre Personne' },
-];
-```
-
-Sauvegardez → `git add . → git commit -m "Ajout utilisateur gratuit" → git push`
-
----
-
-## 2️⃣ Modifier les tarifs d'abonnement
-
-**Fichier :** `paiement.js` — Cherchez `var PLANS`
-
-```javascript
-var PLANS = [
-  { id:'heure',   prix: 500,    ... },  // ← modifiez le prix ici
-  { id:'jour',    prix: 1000,   ... },
-  { id:'semaine', prix: 3000,   ... },
-  { id:'mois',    prix: 15000,  ... },
-  { id:'annee',   prix: 100000, ... }
-];
-```
-
----
-
-## 3️⃣ Passer du mode TEST au mode LIVE FedaPay
-
-**Fichier :** `paiement.js` — Cherchez `CLÉS API FEDAPAY`
-
-```javascript
-// MODE TEST (actuel — pour les tests)
-var FEDAPAY_PUBLIC_KEY = 'CLE_PUBLIQUE_FEDAPAY_SANDBOX_A_REMPLACER'; // ⚠️ REMPLACE ICI PAR TA VRAIE CLÉ (pk_sandbox_...)
-// ⚠️ La clé SECRÈTE ne va jamais dans le code du site (voir CONFIGURATION.md)
-var FEDAPAY_ENV        = 'sandbox';
-
-// MODE LIVE (décommentez et remplissez quand prêt)
-// var FEDAPAY_PUBLIC_KEY = 'CLE_PUBLIQUE_FEDAPAY_LIVE_A_REMPLACER'; // ⚠️ REMPLACE ICI PAR TA VRAIE CLÉ (pk_live_...)
-// var FEDAPAY_ENV        = 'live';
-```
-
-Pour passer en LIVE :
-1. Connectez-vous sur dashboard.fedapay.com
-2. Récupérez votre clé publique LIVE (pk_live_...) — la clé secrète reste hors du code
-3. Commentez les lignes sandbox
-4. Décommentez les lignes live et mettez vos vraies clés
-5. `git push` pour mettre à jour
-
----
-
-## 4️⃣ Comment fonctionne le paiement (étapes)
-
-1. Client choisit son profil → système vérifie l'accès
-2. Pas d'abonnement → page d'abonnement s'affiche
-3. Client choisit un plan (heure / jour / semaine...)
-4. Choisit opérateur : T-Money ou Flooz
-5. Entre son numéro de téléphone + email pour reconnexion
-6. FedaPay prend en charge : interface sécurisée PIN
-7. Confirmation automatique → accès immédiat accordé
-8. Prochaine visite → reconnexion avec email/numéro
+1. Le client ouvre un module et se connecte à son compte
+2. Sans abonnement actif, la page des formules s'affiche
+3. Il choisit une formule et paie sur la page FedaPay (T-Money ou Flooz)
+4. Le serveur vérifie le paiement auprès de FedaPay, puis ouvre l'accès
+5. Sur un autre téléphone, il se connecte avec le même compte et retrouve son accès
 
 ---
 
@@ -118,9 +59,9 @@ Site mis à jour en 2-3 minutes automatiquement.
 
 | Quoi modifier | Fichier | Chercher |
 |---|---|---|
-| Utilisateurs gratuits | `paiement.js` | `COMPTES_GRATUITS` |
-| Tarifs abonnement | `paiement.js` | `var PLANS` |
-| Clés FedaPay TEST→LIVE | `paiement.js` | `CLÉS API FEDAPAY` |
+| Accès gratuits | Supabase > SQL Editor | CONFIGURATION.md, section 8 |
+| Tarifs abonnement | Supabase > table `pulsar_plans` | CONFIGURATION.md, section 8 |
+| Clé FedaPay | Supabase > Edge Functions > Secrets | `FEDAPAY_SECRET_KEY` |
 | Données villes | `ville-data.js` | `var VILLES_DATA` |
 | Formules calcul IA | `ai-engine.js` | `recalculerMenage` |
 | Styles / couleurs | `form.css` et `style.css` | — |

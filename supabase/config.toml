@@ -16,3 +16,9 @@ verify_jwt = false
 
 [functions.irradiation]
 verify_jwt = false
+
+[functions.paiement]
+verify_jwt = false
+
+[functions.fedapay-webhook]
+verify_jwt = false

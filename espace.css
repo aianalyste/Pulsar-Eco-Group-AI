@@ -236,3 +236,21 @@ body.app-connecte #villeInput { box-sizing: border-box; width: 100%; margin: 4px
   .barre-lib { width: 110px; }
 }
 .w-nav .w-btn-back { white-space: nowrap; }
+
+/* ===== Abonnement ===== */
+#ecran-abonnement .abo-boite { max-width: 430px; margin: 14px auto; background: #fff; border-radius: 16px; padding: 24px; box-shadow: 0 10px 30px rgba(13, 34, 68, .18); box-sizing: border-box; text-align: left; }
+#ecran-abonnement h2 { margin: 0 0 6px; color: var(--peg-bleu-fonce); text-align: left; }
+#ecran-abonnement p { margin: 0 0 10px; color: #37474f; font-size: .9rem; }
+#ecran-abonnement .abo-compte { overflow-wrap: anywhere; }
+#ecran-abonnement button { width: 100%; margin: 0; padding: 12px 14px; border-radius: 10px; border: 1.5px solid #c5d1dd; background: #fff; color: var(--peg-bleu-fonce); font-size: .95rem; cursor: pointer; }
+#ecran-abonnement button:disabled { opacity: .6; cursor: wait; }
+#ecran-abonnement .abo-plan { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 9px; background: #eef4fb; border-color: #b9d0ea; }
+#ecran-abonnement .abo-plan:hover:not(:disabled) { border-color: var(--peg-bleu); }
+#ecran-abonnement .abo-actions { display: flex; flex-direction: column; gap: 9px; margin-top: 14px; }
+#abo-message { font-size: .9rem; }
+#abo-message.abo-info, #abo-message.abo-erreur { padding: 11px 13px; border-radius: 10px; margin-bottom: 12px; background: #e3f2fd; color: #0d47a1; }
+#abo-message.abo-erreur { background: #ffebee; color: #b71c1c; }
+#abo-message button { margin-top: 9px; }
+#menu-echeance { display: block; width: 100%; margin: 4px 0 0; padding: 0; background: none; border: none; color: inherit; font-size: .75rem; text-align: left; cursor: pointer; text-decoration: underline; }
+#menu-echeance:disabled { cursor: default; text-decoration: none; opacity: 1; }
+#menu-echeance[hidden] { display: none; }

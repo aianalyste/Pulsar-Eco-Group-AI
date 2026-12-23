@@ -4,7 +4,7 @@ export function demarrerFauxSupabase(port = 54331) {
   const etat = {
     comptes: { 'actif@pulsar.tg': { id: '11111111-1111-4111-8111-111111111111', email: 'actif@pulsar.tg', confirme: true, mdp: 'secret123' },
                'bloque@pulsar.tg': { id: '22222222-2222-4222-8222-222222222222', email: 'bloque@pulsar.tg', confirme: false, mdp: 'ancien' } },
-    inscriptions: [], cache: {}, appels: [],
+    inscriptions: [], cache: {}, appels: [], accesActif: true,
     projet: { reference: 'PEG-2026-000007', nom_projet: 'Maison Kossi', type_module: 'Ménage', etape: 6, statut: 'termine',
       etat: { ville: { nom: 'Lomé', mode: 'pdf', data: { pays: 'Togo' } }, IR: 6.13, equipements: [{ nom: 'Réfrigérateur', pu: 150, nombre: 1, tempsDeclare: 12, heuresActives: Array.from({ length: 24 }, (_, h) => h % 2 === 0) }] } },
   };
@@ -30,6 +30,7 @@ export function demarrerFauxSupabase(port = 54331) {
         return json(200, undefined, { 'Content-Range': '*/' + etat.inscriptions.filter((x) => x.ip === ip).length });
       }
       if (u.pathname === '/rest/v1/projets') return req.headers.authorization === 'Bearer jeton-valide' ? json(200, etat.projet) : json(406, { code: 'PGRST116', message: 'no rows' });
+      if (u.pathname === '/rest/v1/rpc/pulsar_acces_actif') return json(200, etat.accesActif);
       if (u.pathname === '/rest/v1/rpc/rechercher_passages') return json(200, [{ titre: 'Fiche Felicity IVEM6048', source: 'felicity-ivem6048-ii.md', page: 2, section: 'Entrée PV', contenu: 'Tension PV maximale : 500 V' }]);
       if (u.pathname === '/rest/v1/irradiation_cache') {
         if (req.method === 'POST') { const l = Array.isArray(corps) ? corps : [corps]; l.forEach((x) => { etat.cache[x.cle] = x; }); return json(201); }

@@ -5,6 +5,7 @@
 // ================================================================
 import { reponseJson, reponseOptions } from '../_shared/cors.ts';
 import { utilisateurConnecte } from '../_shared/supabase.ts';
+import { refusSansAbonnement } from '../_shared/acces.ts';
 import { trouverCleGemini, listeModeles, genererTexte, ErreurGemini } from '../_shared/gemini.ts';
 
 const lireEnv = (n: string) => Deno.env.get(n);
@@ -33,6 +34,8 @@ async function traiter(req: Request): Promise<Response> {
   if (req.method !== 'POST') return reponseJson(req, { erreur: 'Méthode non autorisée' }, 405);
   const u = await utilisateurConnecte(req);
   if (!u) return reponseJson(req, { erreur: 'Votre session a expiré : reconnectez-vous.' }, 401);
+  const refus = await refusSansAbonnement(req, u.sb);
+  if (refus) return refus;
 
   let corps: any;
   try { corps = await req.json(); } catch { return reponseJson(req, { erreur: 'Requête invalide' }, 400); }

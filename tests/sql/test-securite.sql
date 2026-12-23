@@ -5,6 +5,9 @@
 \set ON_ERROR_STOP 1
 insert into auth.users values ('11111111-1111-1111-1111-111111111111', 'a@test.tg'), ('22222222-2222-2222-2222-222222222222', 'b@test.tg');
 
+-- Abonnement actif pour les deux (exigé depuis la migration 4)
+insert into public.abonnements (uid, gratuit) select id, true from auth.users where email in ('a@test.tg', 'b@test.tg');
+
 -- Utilisateur A crée deux projets
 set role authenticated;
 select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false);

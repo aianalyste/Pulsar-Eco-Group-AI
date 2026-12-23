@@ -53,6 +53,7 @@ var AUTH = { mode: 'connexion', enCours: false };
 var AIDE_WHATSAPP = 'Besoin d\'aide ? Écrivez-nous sur WhatsApp au +228 92 19 67 27.';
 
 function afficherEcranAuth() {
+  oublierAcces();
   ['ecran-dashboard', 'ecran-wizard', 'menu-lateral'].forEach(function (id) { var e = document.getElementById(id); if (e) e.style.display = 'none'; });
   document.body.classList.remove('app-connecte');
   document.getElementById('ecran-auth').style.display = 'block';
@@ -275,6 +276,7 @@ function sauvegardeAuto(raison) {
     .catch(function (e) {
       console.warn('Sauvegarde échouée :', e.message);
       afficherStatutSauvegarde('echec');
+      if (e.code === '42501') { accesTermine(); return; }   // refus de la base : abonnement terminé (copie locale gardée)
       clearTimeout(_minuterieSauvegarde);
       _minuterieSauvegarde = setTimeout(function () { sauvegardeAuto('nouvel essai'); }, 15000);
     })
@@ -324,6 +326,7 @@ function creerNouveauProjet() {
 }
 
 function ouvrirProjet(projetId) {
+  if (!accesOuvert(function () { ouvrirProjet(projetId); })) return;   // abonnement vérifié par le serveur
   chargerProjet(projetId).then(function (p) {
     reinitialiserEtat();
     var etat = p.etat || {};

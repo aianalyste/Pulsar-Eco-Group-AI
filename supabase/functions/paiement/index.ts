@@ -1,0 +1,81 @@
+// ================================================================
+//  FONCTION SERVEUR « paiement » — abonnement payé par FedaPay
+//  { action: 'creer', plan, retour } → { url } : page de paiement FedaPay
+//  { action: 'verifier' }           → { acces, enAttente } : interroge FedaPay
+//     pour les paiements récents du compte et ouvre l'accès si c'est payé.
+//  Le prix et la durée viennent de la table pulsar_plans, jamais du navigateur.
+//  ⚠️ Secret à créer dans Supabase > Edge Functions > Secrets : FEDAPAY_SECRET_KEY
+//  Nécessite la migration 4.
+//  Déploiement : supabase functions deploy paiement --no-verify-jwt
+// ================================================================
+import { reponseJson, reponseOptions } from '../_shared/cors.ts';
+import { clientAdmin, utilisateurConnecte } from '../_shared/supabase.ts';
+import { adresseRetour, creerTransaction, ErreurFedapay, estPayee, lireTransaction, LIMITE_PAIEMENTS_PAR_HEURE } from '../_shared/paiements.ts';
+
+Deno.serve(async (req) => {
+  try { return await traiter(req); } catch (e) {
+    console.error(e);
+    if (e instanceof ErreurFedapay) return reponseJson(req, { code: 'fedapay', erreur: 'Le service de paiement FedaPay ne répond pas correctement. Réessayez dans un instant.' }, 502);
+    return reponseJson(req, { code: 'erreur', erreur: 'Erreur inattendue du serveur. Réessayez dans un instant.' }, 500);
+  }
+});
+
+async function traiter(req: Request): Promise<Response> {
+  if (req.method === 'OPTIONS') return reponseOptions(req);
+  if (req.method !== 'POST') return reponseJson(req, { erreur: 'Méthode non autorisée' }, 405);
+  const u = await utilisateurConnecte(req);
+  if (!u) return reponseJson(req, { code: 'session', erreur: 'Votre session a expiré : reconnectez-vous.' }, 401);
+  let corps: any;
+  try { corps = await req.json(); } catch { return reponseJson(req, { code: 'erreur', erreur: 'Requête invalide' }, 400); }
+
+  const cle = (Deno.env.get('FEDAPAY_SECRET_KEY') || '').trim();
+  if (!cle) return reponseJson(req, { code: 'non_configure', erreur: 'Paiement non configuré : créez le secret FEDAPAY_SECRET_KEY dans Supabase.' }, 503);
+
+  if (corps.action === 'creer') return await creer(req, u, cle, corps);
+  if (corps.action === 'verifier') return await verifier(req, u, cle);
+  return reponseJson(req, { code: 'erreur', erreur: 'Action inconnue' }, 400);
+}
+
+function sansErreur<T>(r: { data: T; error: any }): T {
+  if (r.error) throw new Error('Base : ' + r.error.message);
+  return r.data;
+}
+
+async function creer(req: Request, u: any, cle: string, corps: any): Promise<Response> {
+  const admin = clientAdmin();
+  const retour = adresseRetour(corps.retour, req.headers.get('Origin'));
+  if (!retour) return reponseJson(req, { code: 'erreur', erreur: 'Adresse de retour invalide' }, 400);
+  const plan: any = sansErreur(await admin.from('pulsar_plans').select('id,libelle,prix,duree').eq('id', String(corps.plan || '')).eq('actif', true).maybeSingle());
+  if (!plan) return reponseJson(req, { code: 'plan_inconnu', erreur: 'Cette formule n\'existe pas.' }, 400);
+
+  const depuis = new Date(Date.now() - 3600_000).toISOString();
+  const recents: any = sansErreur(await admin.from('paiements').select('id').eq('uid', u.user.id).gte('date_creation', depuis).limit(LIMITE_PAIEMENTS_PAR_HEURE));
+  if (recents.length >= LIMITE_PAIEMENTS_PAR_HEURE) return reponseJson(req, { code: 'trop_de_demandes', erreur: 'Trop d\'essais de paiement. Réessayez dans une heure.' }, 429);
+
+  const paiement: any = sansErreur(await admin.from('paiements').insert({ uid: u.user.id, plan_id: plan.id, montant: plan.prix, duree: plan.duree }).select('id').single());
+  const t = await creerTransaction(cle, { montant: plan.prix, description: 'Pulsar Eco Group — ' + plan.libelle, retour, email: u.user.email, paiementId: paiement.id });
+  // Le numéro FedaPay est enregistré AVANT d'envoyer le client payer
+  sansErreur(await admin.from('paiements').update({ fedapay_id: t.id }).eq('id', paiement.id));
+  return reponseJson(req, { url: t.url });
+}
+
+async function verifier(req: Request, u: any, cle: string): Promise<Response> {
+  const admin = clientAdmin();
+  const depuis = new Date(Date.now() - 7 * 86400_000).toISOString();
+  const liste: any = sansErreur(await admin.from('paiements').select('id,fedapay_id,montant').eq('uid', u.user.id)
+    .is('date_validation', null).not('fedapay_id', 'is', null).gte('date_creation', depuis)
+    .order('date_creation', { ascending: false }).limit(10));
+  let enAttente = false, echec: unknown = null, valides = 0;
+  for (const p of liste) {
+    try {
+      const t = await lireTransaction(cle, p.fedapay_id);
+      if (estPayee(t, p)) { sansErreur(await admin.rpc('pulsar_valider_paiement', { p_fedapay_id: p.fedapay_id })); valides++; }
+      else {
+        if (t.statut === 'pending') enAttente = true;
+        sansErreur(await admin.from('paiements').update({ statut: t.statut || 'inconnu' }).eq('id', p.id).is('date_validation', null));
+      }
+    } catch (e) { echec = e; console.error(e); }      // un paiement illisible n'empêche pas de vérifier les autres
+  }
+  if (echec && !valides) throw echec;
+  return reponseJson(req, { acces: sansErreur(await u.sb.rpc('pulsar_mon_acces')), enAttente });
+}

@@ -91,6 +91,15 @@ test('Fonctions serveur réelles (Deno)', { skip: !denoOk && 'Deno absent : déf
       assert.deepEqual(g.corps.contents[0].parts[0], { inlineData: { mimeType: 'image/jpeg', data: 'QUJDRA==' } });
     });
 
+    await t.test('assistant et lire-fiche : refusés sans abonnement actif', async () => {
+      sb.etat.accesActif = false;
+      for (const [port, corps] of [[54401, { question: 'x' }], [54404, { imageBase64: 'QUJDRA==', categorie: 'onduleur' }]]) {
+        const r = await appeler(port, corps);
+        assert.equal(r.statut, 402); assert.equal(r.corps.code, 'abonnement_requis');
+      }
+      sb.etat.accesActif = true;
+    });
+
     await t.test('creer-compte : compte créé confirmé, ancien compte bloqué réparé, compte actif intouché', async () => {
       const p = await lancer('creer-compte', 54405, 'normal'); procs.push(p);
       let r = await appeler(54405, { email: 'Nouveau@Pulsar.tg', motDePasse: 'motdepasse1' }, 'cle-anon-test');
