@@ -91,7 +91,7 @@ export type MessageIA = { role: 'user' | 'assistant'; texte: string; image?: { m
 
 // Un autre modèle peut répondre : modèle supprimé, saturé (5xx, délai dépassé) ou quota propre à ce modèle épuisé
 const CODES_AUTRE_MODELE = ['modele_indisponible', 'service_indisponible', 'quota'];
-const DELAI_PAR_MODELE = 30_000, DELAI_TOTAL = 90_000;
+const DELAI_RELAIS = 8_000, DELAI_TOTAL = 90_000;
 
 // Appel generateContent avec repli automatique sur le modèle suivant
 export async function genererTexte(opts: {
@@ -113,30 +113,48 @@ export async function genererTexte(opts: {
   if (opts.json) corps.generationConfig.responseMimeType = 'application/json';
 
   const essais = MODELE_RETENU ? [MODELE_RETENU, ...opts.modeles.filter((m) => m !== MODELE_RETENU)] : opts.modeles;
-  const debut = Date.now();
-  let derniere: ErreurGemini | null = null;
-  for (const modele of essais) {
-    if (Date.now() - debut > DELAI_TOTAL - DELAI_PAR_MODELE) break;
-    let r: Response | null = null;
+  const file = essais.slice(), arret = new AbortController();
+  const limite = setTimeout(() => arret.abort(), DELAI_TOTAL);
+
+  // Un appel : { texte } si réussi, { err } sinon (ne rejette jamais)
+  const appeler = async (modele: string): Promise<{ modele: string; texte?: string; err?: ErreurGemini }> => {
     try {
-      r = await f(`${API}/models/${encodeURIComponent(modele)}:generateContent`, {
+      const r = await f(`${API}/models/${encodeURIComponent(modele)}:generateContent`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': opts.cle },
         body: JSON.stringify(corps),
-        signal: AbortSignal.timeout(DELAI_PAR_MODELE),
+        signal: arret.signal,
       });
+      let j: any = null;
+      try { j = await r.json(); } catch { j = null; }
+      if (r.ok && j) return { modele, texte: texteReponse(j) };
+      const err = expliquerErreurGemini(r.ok ? 502 : r.status, j);
+      console.error(`Gemini ${modele} : ${err.statut} ${String(j?.error?.message || '').slice(0, 200)}`);
+      return { modele, err };
     } catch (e) {
-      if ((e as Error).name !== 'TimeoutError') throw new ErreurGemini('Impossible de joindre Google Gemini depuis le serveur (réseau).', 0, 'reseau');
+      if (e instanceof ErreurGemini) return { modele, err: e };
+      if (arret.signal.aborted) return { modele, err: expliquerErreurGemini(504, null) };
+      return { modele, err: new ErreurGemini('Impossible de joindre Google Gemini depuis le serveur (réseau).', 0, 'reseau') };
     }
-    let j: any = null;
-    try { j = r && await r.json(); } catch { j = null; }
-    if (r?.ok && j) { MODELE_RETENU = modele; return { texte: texteReponse(j), modele }; }
-    const err = expliquerErreurGemini(!r || r.ok ? 504 : r.status, j);   // 504 : pas de réponse complète à temps
-    console.error(`Gemini ${modele} : ${err.statut} ${String(j?.error?.message || '').slice(0, 200)}`);
-    if (!CODES_AUTRE_MODELE.includes(err.code)) throw err;   // clé refusée… : inutile d'essayer un autre modèle
-    if (!derniere || derniere.code === 'modele_indisponible') derniere = err;   // garde le message le plus utile
-    if (MODELE_RETENU === modele) MODELE_RETENU = null;
-  }
+  };
+
+  let derniere: ErreurGemini | null = null;
+  const enCours = new Map<string, ReturnType<typeof appeler>>();
+  try {
+    while (!arret.signal.aborted && (file.length || enCours.size)) {
+      if (file.length) { const m = file.shift()!; enCours.set(m, appeler(m)); }
+      let minuterie: ReturnType<typeof setTimeout> | undefined;
+      const patience = new Promise<null>((ok) => { if (file.length) minuterie = setTimeout(() => ok(null), DELAI_RELAIS); });
+      const res = await Promise.race([...enCours.values(), patience]);
+      clearTimeout(minuterie);
+      if (!res) continue;                       // trop lent : on interroge aussi le modèle suivant, le premier qui répond gagne
+      enCours.delete(res.modele);
+      if (!res.err) { MODELE_RETENU = res.modele; return { texte: res.texte!, modele: res.modele }; }
+      if (!CODES_AUTRE_MODELE.includes(res.err.code)) throw res.err;   // clé refusée… : inutile d'essayer un autre modèle
+      if (!derniere || derniere.code === 'modele_indisponible') derniere = res.err;   // garde le message le plus utile
+      if (MODELE_RETENU === res.modele) MODELE_RETENU = null;
+    }
+  } finally { clearTimeout(limite); arret.abort(); }
   throw derniere || new ErreurGemini('Aucun modèle Gemini disponible.', 404, 'modele_indisponible');
 }
 
