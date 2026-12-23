@@ -10,7 +10,6 @@
     "test:tout": "node --experimental-strip-types --no-warnings --test moteur.test.js surveilles.test.js secrets.test.js fonctions.test.js assistant.test.mjs serveur.test.mjs accueil.test.js parcours.test.js connexion-cochage-irradiation.test.js fonctions-serveur.test.mjs paiement.test.mjs langues.test.js",
     "test:langues": "node --test langues.test.js",
     "captures:accueil": "node outils/captures-accueil.js",
-    "rapports:avant": "node outils/rapports-avant.js",
     "test:parcours": "node --test parcours.test.js connexion-cochage-irradiation.test.js",
     "test:serveur": "node --test fonctions-serveur.test.mjs",
     "pages": "node outils/generer-pages.js"

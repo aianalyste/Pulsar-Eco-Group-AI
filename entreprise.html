@@ -25,6 +25,7 @@
     <script src="cochage.js"></script>
     <script src="scene3d.js"></script>
     <script src="rapport.js"></script>
+    <script src="rapport-pdf.js"></script>
     <script src="comptes.js"></script>
     <script src="lecture-fiche.js"></script>
     <script src="import-excel.js"></script>
@@ -92,6 +93,8 @@
     <button type="button" class="menu-carte tdb-onglet" data-section="projets" onclick="allerSection('projets')"><span class="menu-ico" aria-hidden="true">📁</span><span>Mes projets</span></button>
     <button type="button" class="menu-carte tdb-onglet" data-section="historique" onclick="allerSection('historique')"><span class="menu-ico" aria-hidden="true">🕘</span><span>Historique</span></button>
     <button type="button" class="menu-carte tdb-onglet" data-section="statistiques" onclick="allerSection('statistiques')"><span class="menu-ico" aria-hidden="true">📊</span><span>Statistiques</span></button>
+    <button type="button" class="menu-carte tdb-onglet" data-section="paiements" onclick="allerSection('paiements')"><span class="menu-ico" aria-hidden="true">🧾</span><span>Mes paiements</span></button>
+    <button type="button" class="menu-carte tdb-onglet" id="menu-ventes" data-section="ventes" onclick="allerSection('ventes')" hidden><span class="menu-ico" aria-hidden="true">💰</span><span>Suivi des ventes</span></button>
   </nav>
   <nav class="menu-bloc" id="menu-projet" aria-label="Étapes du projet" style="display:none;">
     <p class="menu-titre">Projet en cours</p>
@@ -159,6 +162,8 @@
 
   <section id="tdb-historique" class="tdb-section carte"><h3>Historique</h3><div id="historique-contenu"></div></section>
   <section id="tdb-statistiques" class="tdb-section carte"><h3>Statistiques</h3><div id="stats-contenu"></div></section>
+  <section id="tdb-paiements" class="tdb-section carte"><h3>Mes paiements</h3><div id="paiements-contenu"></div></section>
+  <section id="tdb-ventes" class="tdb-section carte"><div id="ventes-contenu"></div></section>
 </div>
 
 <!-- ============ ESPACE PROJET (6 étapes) ============ -->
@@ -341,6 +346,7 @@
     <hr><small><span>P</span>ulsar <span>E</span>co <span>G</span>roup © 2026 —</small>
 </footer>
 
+<script src="ventes.js"></script>
 <script src="catalogue-partage.js"></script>
 <script src="wizard.js"></script>
 <script src="tableau-de-bord.js"></script>

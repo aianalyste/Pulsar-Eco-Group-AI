@@ -2,6 +2,7 @@
 //  VRAI site dans Chrome + VRAIES fonctions « paiement » et « fedapay-webhook » (Deno),
 //  contre un faux Supabase et un faux FedaPay. Règles de la base : sql/test-abonnements.sql.
 // Nécessite Deno (variable DENO, ou « deno » dans le PATH) et Chrome.
+import os from 'node:os';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -72,6 +73,7 @@ function fauxSupabase(etat) {
       etat.etudiants.push(corps); return [201];
     }
     if (u.pathname === '/rest/v1/paiements') {
+      if (!service && req.method === 'GET') return [200, etat.paiements.filter((p) => p.uid === uid && p.date_validation).map((p) => ({ ...p, pulsar_plans: { libelle: '1 Jour', pack: 'professionnel' } }))];
       if (!service) return [403, { code: '42501', message: 'refusé' }];
       if (req.method === 'POST') { const p = { id: 'p' + etat.paiements.length, date_validation: null, ...corps }; etat.paiements.push(p); return [201, seul ? p : [p]]; }
       if (req.method === 'PATCH') { Object.assign(etat.paiements.find((p) => p.id === eq('id')), corps); return [204]; }
@@ -82,14 +84,18 @@ function fauxSupabase(etat) {
     if (u.pathname === '/rest/v1/rpc/pulsar_valider_paiement') {
       if (!service) return [403, { code: '42501' }];
       const p = etat.paiements.find((x) => x.fedapay_id === corps.p_fedapay_id);
-      if (!p.date_validation) { p.date_validation = 'ok'; etat.validations++; etat.acces[p.uid] = Math.max(etat.acces[p.uid] || 0, Date.now()) + PRIX[p.plan_id][1]; }
+      if (!p.date_validation) { p.date_validation = new Date().toISOString(); etat.validations++; etat.acces[p.uid] = Math.max(etat.acces[p.uid] || 0, Date.now()) + PRIX[p.plan_id][1]; }
       return [200, new Date(etat.acces[p.uid]).toISOString()];
     }
     if (u.pathname === '/rest/v1/rpc/pulsar_mon_acces') {
       if (etat.migrationAbsente) return [404, { code: 'PGRST202', message: 'fonction absente' }];
       const fin = etat.acces[uid];
-      return [200, { actif: fin > Date.now(), gratuit: false, expire_le: fin ? new Date(fin).toISOString() : null, maintenant: new Date().toISOString() }];
+      return [200, { actif: fin > Date.now(), gratuit: false, admin: !!etat.admin, expire_le: fin ? new Date(fin).toISOString() : null, maintenant: new Date().toISOString() }];
     }
+    if (u.pathname === '/rest/v1/rpc/pulsar_suivi_ventes') return [200, {
+      totaux: { clients: 2, actifs: 1, nb_ventes: 1, recettes: 15000, recettes_mois: 15000 }, mois: [{ mois: '2026-11', recettes: 5000 }, { mois: '2026-12', recettes: 15000 }],
+      clients: [{ email: 'kossi@t.tg', inscrit_le: '2026-12-01T10:00:00Z', gratuit: false, actif: true, expire_le: '2027-01-20T10:00:00Z', projets: 3, total: 15000 }, { email: '<img src=x onerror=window.pirate=1>', inscrit_le: '2026-12-02T10:00:00Z', gratuit: false, actif: false, expire_le: null, projets: 0, total: 0 }],
+      ventes: [{ email: 'kossi@t.tg', montant: 15000, mode: 'reel', fedapay_id: '777', date_validation: '2026-12-21T10:00:00Z', plan_id: 'pro_mois', pulsar_plans: { libelle: '1 Mois', pack: 'professionnel' } }] }];
     if (u.pathname === '/rest/v1/projets' && req.method === 'POST') return etat.acces[uid] > Date.now()
       ? [201, { id: 'pr1', reference: 'PEG-2026-000001', version: 1, date_maj: new Date().toISOString(), ...corps }] : [403, { code: '42501', message: 'refusé' }];
     if (u.pathname === '/rest/v1/projets' && req.method === 'PATCH') return etat.acces[uid] > Date.now() ? [200, { id: 'pr1', version: 2 }] : [403, { code: '42501', message: 'refusé' }];
@@ -221,6 +227,39 @@ test('Abonnement vérifié par le serveur, de bout en bout', { skip: !denoOk && 
         assert.match(await page.textContent('#menu-echeance'), /Accès jusqu'au/);
         assert.equal(new URL(page.url()).search, '');
         if (process.env.CAPTURES) await page.screenshot({ path: process.env.CAPTURES + '/espace.png' });
+
+        // Reçu proposé juste après le paiement, puis téléchargé
+        const lirePdf = async (dl, nom) => { const f = path.join(process.env.CAPTURES || os.tmpdir(), nom); await dl.saveAs(f); try { return execFileSync('pdftotext', ['-layout', f, '-']).toString(); } catch { return null; } };
+        assert.equal(etat.paiements.find((p) => p.date_validation).mode, 'test', 'mode enregistré avec le paiement');
+        assert.equal(await page.isVisible('#menu-ventes'), false, 'suivi des ventes caché aux clients');
+        await page.click('#recu-propose button');
+        await page.waitForSelector('#paiements-contenu table');
+        assert.match(await page.textContent('#paiements-contenu'), /Test/);
+        await page.fill('#recu-client', 'Solaire Plus Togo');
+        if (process.env.CAPTURES) await page.screenshot({ path: process.env.CAPTURES + '/paiements.png' });
+        const [recu] = await Promise.all([page.waitForEvent('download'), page.click('#paiements-contenu table button')]);
+        assert.match(recu.suggestedFilename(), /^Recu_REC-\d{4}-\d+\.pdf$/);
+        const texte = await lirePdf(recu, 'recu-test.pdf');
+        if (texte) { assert.match(texte, /Solaire Plus Togo/); assert.match(texte, /1 000 FCFA/); assert.match(texte, /PAIEMENT DE TEST/); }
+
+        // Administrateur : clients, ventes, reçu réel, export
+        etat.admin = true; await page.reload();
+        await page.click('#menu-ventes'); await page.waitForSelector('#liste-ventes table');
+        assert.match((await page.textContent('#ventes-contenu')).replace(/\s/g, ' '), /15 000 FCFA/);
+        assert.equal(await page.evaluate(() => window.pirate), undefined, 'email affiché comme du texte');
+        if (process.env.CAPTURES) await page.screenshot({ path: process.env.CAPTURES + '/ventes.png', fullPage: true });
+        const [reel] = await Promise.all([page.waitForEvent('download'), page.click('#liste-ventes button')]);
+        const texteReel = await lirePdf(reel, 'recu-reel.pdf');
+        if (texteReel) { assert.match(texteReel, /REC-2026-777/); assert.doesNotMatch(texteReel, /TEST/); }
+        const [xls] = await Promise.all([page.waitForEvent('download'), page.click('text=Exporter en Excel >> nth=0')]);
+        assert.match(xls.suggestedFilename(), /^Pulsar_clients_.*\.xlsx$/);
+        await page.fill('#recherche-clients', 'kossi');
+        assert.equal(await page.locator('#liste-clients tr').count(), 2);
+        await page.click('#choix-langue [data-langue="en"]');
+        assert.match(await page.textContent('#ventes-contenu'), /revenue this month[\s\S]*Active until[\s\S]*Professional Plan — 1 Month/);
+        if (process.env.CAPTURES) await page.screenshot({ path: process.env.CAPTURES + '/ventes-en.png', fullPage: true });
+        await page.click('#choix-langue [data-langue="fr"]');
+        etat.admin = false;
 
         // Pack étudiant : formulaire au premier achat
         await page.click('#menu-echeance'); await page.click('.abo-plan[data-plan="etu_mois"]');
