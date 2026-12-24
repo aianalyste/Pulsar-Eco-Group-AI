@@ -26,7 +26,7 @@ const restesFrancais = (page) => page.evaluate(() => {
 }).then((l) => l.filter((t) => FRANCAIS.test(t.replace(PERMIS, ''))));
 
 async function parcours(langue) {
-  const oublis = {}, messages = []; let etat, pdf, retour;
+  const oublis = {}, messages = []; let etat, pdf, retour, devisPdf;
   await ouvrirSite(async (ctx, url) => {
     const page = await ctx.newPage();
     const erreurs = []; page.on('pageerror', (e) => erreurs.push(e.message));
@@ -49,6 +49,10 @@ async function parcours(langue) {
     await page.fill('#auth-email', 'kossi@test.tg'); await page.fill('#auth-mdp', 'motdepasse1'); await page.click('#auth-bouton');
     await page.waitForSelector('#ecran-dashboard', { state: 'visible' });
     await controler('2-tableau');
+    await page.click('.tdb-onglet[data-section="videos"]'); await page.waitForSelector('#videos-contenu video');
+    assert.equal(await page.locator('#videos-contenu video').count(), 6);
+    await controler('2-videos');
+    await page.click('.tdb-onglet[data-section="accueil"]');
     await page.fill('#nouveau-projet-nom', 'Maison Kossi');
     assert.equal(await page.inputValue('#nouveau-projet-type'), 'Ménage', 'la valeur enregistrée reste en français');
     await cliquer('+ Créer et commencer');
@@ -78,8 +82,23 @@ async function parcours(langue) {
     await controler('7-etape5');
     await page.click('#btn-vers-6'); await page.waitForSelector('#panel-6', { state: 'visible' });
     await page.fill('#nom-entreprise', 'Solaire Plus Togo');
+    await page.click('#options-rapport summary');
+    await page.fill('#opt-telephone', '+228 90 00 00 00'); await page.fill('#opt-client', 'Kossi Test'); await page.fill('#opt-couleur', '#7a1f3d');
+    await page.uncheck('#partie-production');
+    await controler('8-options');
     await page.click('#btn-valider-final'); await page.waitForSelector('#btn-pdf', { state: 'visible' });
     await controler('8-etape6');
+    // Devis : aucun prix proposé, prix saisis, remise et TVA
+    await page.waitForSelector('#devis-lignes tr');
+    messages.length = 0; await page.click('#btn-devis');
+    assert.equal(messages.length, 1, 'un devis sans prix est refusé');
+    const prixDevis = page.locator('#devis-lignes input[aria-label="' + await T('Prix unitaire (FCFA)') + '"]');
+    for (let i = 0; i < await prixDevis.count(); i++) { assert.equal(await prixDevis.nth(i).inputValue(), ''); await prixDevis.nth(i).fill('1000'); }
+    await page.fill('#devis-remise', '10'); await page.fill('#devis-tva', '18');
+    await controler('9-devis');
+    const [dv] = await Promise.all([page.waitForEvent('download'), page.click('#btn-devis')]);
+    const fd = path.join(process.env.CAPTURES || os.tmpdir(), `devis-${langue}.pdf`); await dv.saveAs(fd);
+    try { devisPdf = execFileSync('pdftotext', ['-layout', fd, '-']).toString(); } catch (e) { devisPdf = null; }
     const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#btn-pdf')]);
     const f = path.join(process.env.CAPTURES || os.tmpdir(), `rapport-${langue}.pdf`); await dl.saveAs(f);
     try { pdf = execFileSync('pdftotext', ['-layout', f, '-']).toString(); } catch (e) { pdf = null; }
@@ -97,7 +116,7 @@ async function parcours(langue) {
     if (process.env.MANQUANTS) console.log((await page.evaluate(() => [...T.manquants])).join('\n'));
     assert.deepEqual(erreurs, []);
   });
-  return { etat, pdf, oublis, messages, retour };
+  return { etat, pdf, devisPdf, oublis, messages, retour };
 }
 const sansDates = (o) => JSON.parse(JSON.stringify(o, (k, v) => (/date|^id$|_le$|At$|^uid$|^projetId$/i.test(k) ? undefined : v)));
 
@@ -106,6 +125,10 @@ test('Même projet en français et en anglais : mêmes résultats, écrans et PD
   assert.deepEqual(sansDates(en.etat), sansDates(fr.etat), 'données et résultats identiques');
   assert.equal(en.retour.apres, fr.retour.avant, 'retour au français : texte d\'origine');
   assert.deepEqual(en.oublis, {}, 'textes restés en français');
+  if (fr.devisPdf) {   // 112 articles à 1 000 F, remise 10 %, TVA 18 %
+    assert.match(fr.devisPdf.replace(/\s/g, ' '), /Kossi Test.*112 000 FCFA.*11 200 FCFA.*100 800 FCFA.*18 144 FCFA.*118 944 FCFA/);
+    assert.deepEqual(en.devisPdf.split('\n').map((l) => l.trim()).filter((l) => FRANCAIS.test(l.replace(PERMIS, ''))), [], 'devis : lignes restées en français');
+  }
   assert.deepEqual(en.messages.filter((m) => FRANCAIS.test(m.replace(PERMIS, ''))), []);
   if (en.pdf) {
     const reste = en.pdf.split('\n').map((l) => l.trim()).filter((l) => FRANCAIS.test(l.replace(PERMIS, '')));
@@ -119,7 +142,7 @@ test('Écran d\'abonnement, formulaire étudiant et messages en anglais', { time
     await page.goto(url + '/menage.html');
     await page.click('#choix-langue [data-langue="en"]');
     await page.waitForSelector('#ecran-auth', { state: 'visible' });
-    const plans = [['etudiant', '1 Heure', 500], ['etudiant', '1 Semaine', 4500], ['professionnel', '1 Jour', 1000], ['professionnel', '1 Mois', 15000]];
+    const plans = [['etudiant', '1 Jour', 1000], ['etudiant', '1 Semaine', 3000], ['professionnel', '1 Jour', 1000], ['professionnel', '1 Mois', 15000]];
     const ecran = (actif) => page.evaluate(([plans, actif]) => {
       chargerPlans = () => { document.getElementById('abo-plans').innerHTML = plans.map((p) => `<h3>${PACKS[p[0]]}</h3><button class="abo-plan"><span>${p[1]}</span><strong>${p[2]} FCFA</strong></button>`).join(''); };
       if (actif) ACCES = { actif: true, fin: Date.now() + 1e6 };

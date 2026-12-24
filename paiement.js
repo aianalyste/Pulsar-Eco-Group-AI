@@ -37,7 +37,7 @@ function enregistrerAcces(a) {
   var u = utilisateurActuel();
   // Durée restante calculée avec l'horloge du serveur : l'heure du téléphone peut être fausse
   var fin = a.expire_le ? Date.now() + (Date.parse(a.expire_le) - Date.parse(a.maintenant)) : null;
-  ACCES = { uid: u ? u.id : null, actif: !!a.actif, gratuit: !!a.gratuit, admin: !!a.admin, fin: fin };
+  ACCES = { uid: u ? u.id : null, actif: !!a.actif, gratuit: !!a.gratuit, admin: !!a.admin, fin: fin, pack: a.pack || 'professionnel', restants: typeof a.restants === 'number' ? a.restants : null };
   montrerMenuAdmin(ACCES.admin);
   clearTimeout(_minuterieAcces);
   if (ACCES.actif && !ACCES.gratuit && fin) {
@@ -134,6 +134,7 @@ function afficherEcheance() {
   if (l.hidden) return;
   l.disabled = ACCES.gratuit;
   l.textContent = ACCES.gratuit ? 'Accès illimité' : 'Accès jusqu\'au ' + dateEcheance(ACCES.fin) + ' · Prolonger';
+  afficherRestants(l);
 }
 
 var _suiteAbonnement = null;
@@ -201,7 +202,7 @@ function occuperAbonnement(occupe) {
 }
 
 function chargerPlans() {
-  avecDelai(_sb.from('pulsar_plans').select('id,pack,libelle,prix').order('pack', { ascending: false }).order('ordre')).then(function (r) {
+  avecDelai(_sb.from('pulsar_plans').select('id,pack,libelle,prix,quota').order('pack', { ascending: false }).order('ordre')).then(function (r) {
     if (r.error) throw r.error;
     var liste = document.getElementById('abo-plans');
     if (!liste) return;
@@ -213,11 +214,22 @@ function chargerPlans() {
         var h = document.createElement('h3');
         h.textContent = PACKS[pack] || pack;
         liste.appendChild(h);
+        if (pack === 'professionnel' && estEtudiant()) {
+          var avis = document.createElement('p');
+          avis.className = 'abo-aide';
+          avis.textContent = 'Le pack Professionnel commence dès le paiement et remplace le temps Étudiant qu\'il vous reste.';
+          liste.appendChild(avis);
+        }
       }
       var b = document.createElement('button');
       b.type = 'button'; b.className = 'abo-plan'; b.setAttribute('data-plan', p.id);
       var nom = document.createElement('span'), prix = document.createElement('strong');
       nom.textContent = p.libelle;
+      if (p.quota) {
+        var q = document.createElement('small');
+        q.textContent = p.quota + ' dimensionnements';
+        nom.appendChild(document.createElement('br')); nom.appendChild(q);
+      }
       prix.textContent = Number(p.prix).toLocaleString('fr-FR') + ' FCFA';
       b.appendChild(nom); b.appendChild(prix);
       b.onclick = function () { payer(p.id); };

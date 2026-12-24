@@ -372,7 +372,7 @@ function restaurerChamps() {
   var a = document.getElementById('logo-apercu');
   if (a) a.innerHTML = ETAT.logoDataUrl ? '<img src="' + esc(ETAT.logoDataUrl) + '" style="max-height:70px;margin-top:8px;border-radius:8px;" alt="logo">' : '';
   document.getElementById('predim-resultats').innerHTML = '';
-  ['resultat-panneaux', 'resultat-compat', 'resultat-batteries', 'ia-results'].forEach(function (id) { var e = document.getElementById(id); if (e) e.innerHTML = ''; });
+  ['resultat-panneaux', 'resultat-compat', 'resultat-batteries', 'ia-results', 'devis-zone'].forEach(function (id) { var e = document.getElementById(id); if (e) e.innerHTML = ''; });
   var pdf = document.getElementById('btn-pdf'); if (pdf) pdf.style.display = 'none';
 }
 
@@ -746,6 +746,10 @@ function lancerPredimensionnement() {
     alert('⚠️ Complétez les heures avant de continuer :\n' + detail);
     return;
   }
+  compterDimensionnement(calculerPredimensionnement);   // pack Étudiant : nombre limité, compté par le serveur
+}
+
+function calculerPredimensionnement() {
   ETAT.bilan = calculerBilanV10(ETAT.equipements, ETAT.heureLever, ETAT.heureCoucher);
   ETAT.Ej = calculerEnergieJournaliere(ETAT.bilan.E_total);
   ETAT.Pc = calculerPuissanceCrete(ETAT.Ej, ETAT.IR);
@@ -1153,6 +1157,7 @@ function calculerNbBatteriesUI(silencieux) {
 //  ÉTAPE 6 : VALIDATION
 // ================================================================
 function afficherEtape6() {
+  preparerEtape6();
   if (ETAT.resultatFinal && ETAT.sectionsRapport && ETAT.contexteRapport) afficherRapport();
 }
 
@@ -1170,6 +1175,7 @@ function onLogoChange(e) {
 
 function validerEtLancerAnalyseIA() {
   ETAT.nomEntreprise = (document.getElementById('nom-entreprise').value || '').trim();
+  lireOptionsRapport();
   var ia = document.getElementById('ia-results');
   ia.innerHTML = '<div class="ia-loading">⚡ PULSAR-AI assemble votre dossier...</div>';
   ia.scrollIntoView({ behavior: 'smooth' });
@@ -1192,6 +1198,8 @@ function validerEtLancerAnalyseIA() {
     };
     ETAT.sectionsRapport = construireSectionsRapport(r, contexte);
     ETAT.contexteRapport = contexte;
+    ETAT.optionsRapport.auteur = estEtudiant() ? 'etudiant' : 'professionnel';
+    enregistrerProfilPro();
     afficherRapport();
     sauvegardeAuto('validation');
   }, 500);
@@ -1200,7 +1208,8 @@ function validerEtLancerAnalyseIA() {
 function afficherRapport() {
   var r = ETAT.resultatFinal;
   var ia = document.getElementById('ia-results');
-  ia.innerHTML = rendreRapportHTML(ETAT.sectionsRapport, ETAT.contexteRapport);
+  ia.innerHTML = rendreRapportHTML(sectionsDuPack(), contexteDuPack());
+  habillerRapport(ia);
   var ville = ETAT.ville;
   setTimeout(function () {
     dessiner3DBlocs('rapport-3d', {
@@ -1209,13 +1218,14 @@ function afficherRapport() {
     });
   }, 250);
   document.getElementById('btn-pdf').style.display = 'inline-block';
+  afficherDevis();
 }
 
 function genererPDF() {
   if (!ETAT.sectionsRapport) { alert('Lancez d\'abord l\'analyse IA.'); return; }
   var b = document.getElementById('btn-pdf');
   b.disabled = true;
-  genererPDFDepuisSections(ETAT.sectionsRapport, ETAT.contexteRapport, ETAT.resultatFinal)
+  genererPDFDepuisSections(sectionsDuPack(), contexteDuPack(), ETAT.resultatFinal)
     .catch(function (e) { console.error(e); alert('Le PDF n\'a pas pu être créé. Vérifiez votre connexion internet puis réessayez.'); })
     .then(function () { b.disabled = false; });
 }

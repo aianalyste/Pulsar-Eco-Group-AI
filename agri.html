@@ -94,6 +94,7 @@
     <button type="button" class="menu-carte tdb-onglet" data-section="historique" onclick="allerSection('historique')"><span class="menu-ico" aria-hidden="true">🕘</span><span>Historique</span></button>
     <button type="button" class="menu-carte tdb-onglet" data-section="statistiques" onclick="allerSection('statistiques')"><span class="menu-ico" aria-hidden="true">📊</span><span>Statistiques</span></button>
     <button type="button" class="menu-carte tdb-onglet" data-section="paiements" onclick="allerSection('paiements')"><span class="menu-ico" aria-hidden="true">🧾</span><span>Mes paiements</span></button>
+    <button type="button" class="menu-carte tdb-onglet" data-section="videos" onclick="allerSection('videos')"><span class="menu-ico" aria-hidden="true">🎬</span><span>Vidéos</span></button>
     <button type="button" class="menu-carte tdb-onglet" id="menu-ventes" data-section="ventes" onclick="allerSection('ventes')" hidden><span class="menu-ico" aria-hidden="true">💰</span><span>Suivi des ventes</span></button>
   </nav>
   <nav class="menu-bloc" id="menu-projet" aria-label="Étapes du projet" style="display:none;">
@@ -122,6 +123,7 @@
   <p id="bandeau-mode-local-tdb" class="bandeau-local" style="display:none;">Mode démonstration local : vos projets sont enregistrés dans ce navigateur. Renseignez les clés Supabase dans comptes.js pour les enregistrer sur le serveur.</p>
 
   <section id="tdb-accueil" class="tdb-section">
+    <div id="video-conseil"></div>
     <div class="tdb-chiffres" id="tdb-chiffres"></div>
   </section>
 
@@ -162,6 +164,7 @@
 
   <section id="tdb-historique" class="tdb-section carte"><h3>Historique</h3><div id="historique-contenu"></div></section>
   <section id="tdb-statistiques" class="tdb-section carte"><h3>Statistiques</h3><div id="stats-contenu"></div></section>
+  <section id="tdb-videos" class="tdb-section"><div id="videos-contenu" class="videos-grille"></div></section>
   <section id="tdb-paiements" class="tdb-section carte"><h3>Mes paiements</h3><div id="paiements-contenu"></div></section>
   <section id="tdb-ventes" class="tdb-section carte"><div id="ventes-contenu"></div></section>
 </div>
@@ -264,15 +267,17 @@
     <section class="w-panel" id="panel-6" style="display:none;">
         <div class="marque-blanche-box">
             <h3 style="margin-top:0;">Personnalisation du rapport</h3>
-            <label for="nom-entreprise">Nom de l'entreprise / du client</label>
+            <label for="nom-entreprise">Nom de votre entreprise</label>
             <input type="text" id="nom-entreprise" placeholder="Ex: Solaire Plus Togo" oninput="sauvegardeDifferee()">
-            <label for="logo-client">Logo du client (optionnel)</label>
+            <label for="logo-client">Logo de votre entreprise (facultatif)</label>
             <input type="file" id="logo-client" accept="image/*" onchange="onLogoChange(event)">
             <div id="logo-apercu"></div>
+            <details id="options-rapport"><summary>Plus d'options : contacts, client, couleur, contenu</summary><div id="options-rapport-champs"></div></details>
         </div>
         <button class="valider-btn" id="btn-valider-final" type="button" onclick="validerEtLancerAnalyseIA()">✅ VALIDER ET LANCER L'ANALYSE IA</button>
         <div id="ia-results" style="margin-top:20px;"></div><br>
         <button class="pdf-btn" id="btn-pdf" type="button" onclick="genererPDF()" style="display:none;">📄 Télécharger le rapport PDF</button>
+        <div id="devis-zone"></div>
         <div class="w-nav"><button class="w-btn-back" type="button" onclick="allerEtape(5)">← Retour</button><span></span></div>
     </section>
 </form>
@@ -349,6 +354,8 @@
     <small>Pulsar Eco Group © 2026</small>
 </footer>
 
+<script src="packs.js"></script>
+<script src="devis.js"></script>
 <script src="ventes.js"></script>
 <script src="catalogue-partage.js"></script>
 <script src="wizard.js"></script>

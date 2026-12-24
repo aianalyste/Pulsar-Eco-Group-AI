@@ -157,7 +157,7 @@ L'accès dépend du **compte** du client, plus de son téléphone. Le serveur in
 2. **SQL Editor** : redonnez l'accès aux personnes concernées (compte gratuit, client qui a déjà payé). Elles doivent d'abord avoir un compte sur le site :
    ```sql
    select public.pulsar_accorder_acces('client@exemple.com');          -- illimité
-   select public.pulsar_accorder_acces('client@exemple.com', 'pro_mois');  -- pro_jour, pro_semaine, pro_mois, etu_heure, etu_jour, etu_semaine ou etu_mois
+   select public.pulsar_accorder_acces('client@exemple.com', 'pro_mois');  -- pro_jour, pro_semaine, pro_mois, etu_jour, etu_semaine ou etu_mois
    select public.pulsar_retirer_acces('client@exemple.com');           -- retirer
    ```
 3. **Edge Functions > Secrets** : créez `FEDAPAY_SECRET_KEY` avec une clé **neuve** (l'ancienne est visible dans l'historique GitHub : révoquez-la chez FedaPay). Une clé `sk_sandbox_…` passe automatiquement en mode test : à ne pas laisser en production, les faux paiements ouvriraient l'accès.
@@ -172,6 +172,9 @@ L'accès dépend du **compte** du client, plus de son téléphone. Le serveur in
   ```sql
   select public.pulsar_bloquer_etudiant('client@exemple.com');  -- ajoutez pulsar_retirer_acces pour couper aussi l'accès en cours
   ```
+- **Limite du pack Étudiant** (migration 7, `20261224000007_pulsar_packs.sql`) : 5 dimensionnements avec un jour, 25 avec une semaine, 100 avec un mois. Un dimensionnement = une liste d'appareils et un lieu ; relancer le même calcul ne compte pas. Pour changer une limite : colonne `quota` de `pulsar_plans`. Redéployez la fonction `paiement` après cette migration, puis publiez le site.
+- **Devis** : Pulsar ne propose aucun prix. Chaque professionnel saisit les siens ; ils sont gardés par compte dans `profils_pro`.
+- **Vidéos** : dossier `videos/` (MP4, sous-titres français et anglais). Voix de synthèse SIWIS (Université d'Édimbourg, licence CC BY 4.0).
 - **Voir les paiements** : table `paiements` (`statut` = `valide` quand FedaPay a confirmé). **Voir les abonnés** : table `abonnements`.
 - **Abonnement terminé** : les projets du client sont conservés ; il les retrouve en renouvelant.
 - **Remboursement** : il ne coupe pas un accès déjà ouvert ; utilisez `pulsar_retirer_acces`.

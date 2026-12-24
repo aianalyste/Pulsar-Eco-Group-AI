@@ -7,7 +7,7 @@
 //  Le prix et la durée viennent de la table pulsar_plans, jamais du navigateur.
 //  ⚠️ Secret à créer dans Supabase > Edge Functions > Secrets : FEDAPAY_SECRET_KEY
 //  Essais : FEDAPAY_SANDBOX_KEY, prioritaire tant qu'il existe. Le supprimer pour encaisser en réel.
-//  Nécessite les migrations 4 et 6.
+//  Nécessite les migrations 4 à 7.
 //  Déploiement : supabase functions deploy paiement --no-verify-jwt
 //  Pack étudiant (migration 5) : établissement, numéro et déclaration demandés au 1er achat.
 // ================================================================
@@ -57,6 +57,8 @@ async function creer(req: Request, u: any, cle: string, corps: any): Promise<Res
   if (recents.length >= LIMITE_PAIEMENTS_PAR_HEURE) return reponseJson(req, { code: 'trop_de_demandes', erreur: 'Trop d\'essais de paiement. Réessayez dans une heure.' }, 429);
 
   if (plan.pack === 'etudiant') {
+    const acces: any = sansErreur(await u.sb.rpc('pulsar_mon_acces'));
+    if (acces.actif && acces.pack === 'professionnel') return reponseJson(req, { code: 'deja_professionnel', erreur: 'Vous avez déjà un accès Professionnel en cours. Vous pourrez prendre le pack Étudiant quand il sera terminé.' }, 409);
     const refus = await controlerEtudiant(admin, u.user.id, corps.etudiant);
     if (refus) return reponseJson(req, { code: refus.code, erreur: refus.erreur }, refus.statut);
   }

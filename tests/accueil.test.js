@@ -55,7 +55,8 @@ test('Tarifs affichés sur l\'accueil = tarifs encaissés (base de données)', (
   const sql = fs.readdirSync(dossier).sort().map((f) => fs.readFileSync(path.join(dossier, f), 'utf8')).join('\n');
   const html = fs.readFileSync(path.join(RACINE, 'index.html'), 'utf8');
   const [etudiant, pro] = html.split('class="pack').slice(-2).map((b) => [...b.matchAll(/<dd>([\d ]+) FCFA/g)].map((m) => Number(m[1].replace(/ /g, ''))));
-  const prix = (id) => { const m = [...sql.matchAll(new RegExp("\\('" + id + "',[^\\n]*?(\\d{3,5})\\b", 'g'))].pop(); return m && Number(m[1]); };
-  assert.deepEqual(etudiant, ['etu_heure', 'etu_jour', 'etu_semaine', 'etu_mois'].map(prix));
+  // Dernier prix écrit : création de la formule (insert) ou changement de prix (update, migration 7)
+  const prix = (id) => { const m = [...sql.matchAll(new RegExp("\\('" + id + "',[^\\n]*?(\\d{3,5})\\b|set prix = (\\d+)[^\\n]*id = '" + id + "'", 'g'))].pop(); return m && Number(m[1] || m[2]); };
+  assert.deepEqual(etudiant, ['etu_jour', 'etu_semaine', 'etu_mois'].map(prix));
   assert.deepEqual(pro, ['pro_jour', 'pro_semaine', 'pro_mois'].map(prix));
 });
