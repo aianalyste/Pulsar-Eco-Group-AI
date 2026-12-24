@@ -50,9 +50,14 @@ async function parcours(langue) {
     await page.waitForSelector('#ecran-dashboard', { state: 'visible' });
     await controler('2-tableau');
     await page.click('.tdb-onglet[data-section="videos"]'); await page.waitForSelector('#videos-contenu video');
-    assert.equal(await page.locator('#videos-contenu video').count(), 6);
+    const videos = () => page.$$eval('#videos-contenu .video-carte', (l) => l.map((x) => x.id));
+    assert.deepEqual(await videos(), ['video-plateforme'], 'professionnel : la vidéo de la plateforme seulement');
     if (langue === 'fr') assert.ok(await page.evaluate(async () => { const v = document.querySelector('#videos-contenu video'); v.muted = true; await v.play(); v.pause(); return v.videoWidth === 1920 && v.duration > 100; }), 'la vidéo se lit');
     await controler('2-videos');
+    await page.evaluate(() => { window._acces = ACCES; ACCES = { ...(ACCES || {}), pack: 'etudiant' }; allerSection('accueil'); allerSection('videos'); });
+    assert.deepEqual((await videos()).map((v) => v.slice(0, 13)), [1, 2, 3, 4, 5].map((n) => 'video-cours-' + n), 'étudiant : les cinq cours seulement');
+    await controler('2-videos-etudiant');
+    await page.evaluate(() => { ACCES = window._acces; });
     await page.click('.tdb-onglet[data-section="accueil"]');
     await page.fill('#nouveau-projet-nom', 'Maison Kossi');
     assert.equal(await page.inputValue('#nouveau-projet-type'), 'Ménage', 'la valeur enregistrée reste en français');
