@@ -24,7 +24,7 @@ var TITRES_TDB = {
   projets: ['Mes projets', 'Ouvrir, dupliquer, renommer ou supprimer vos projets'],
   historique: ['Historique', 'Toutes les versions enregistrées de vos projets'],
   statistiques: ['Statistiques', 'Chiffres clés de votre compte'],
-  videos: ['Vidéos', 'Apprendre à utiliser Pulsar et à faire les calculs'],
+  videos: ['Vidéos', ''],   // sous-titre selon le pack : sousTitreVideos()
   paiements: ['Mes paiements', 'Vos abonnements payés et vos reçus'],
   ventes: ['Suivi des ventes', 'Vos clients, leurs abonnements et vos recettes']
 };
@@ -48,7 +48,7 @@ function afficherTableauDeBord(section, depuisHistorique) {
   document.getElementById('ecran-dashboard').style.display = 'block';
   document.getElementById('bandeau-mode-local-tdb').style.display = estModeLocal() ? 'block' : 'none';
   document.getElementById('tdb-titre').textContent = TITRES_TDB[section][0];
-  document.getElementById('tdb-sous-titre').textContent = TITRES_TDB[section][1];
+  document.getElementById('tdb-sous-titre').textContent = section === 'videos' ? sousTitreVideos() : TITRES_TDB[section][1];
   var visibles = BLOCS_TDB[section];
   document.querySelectorAll('#ecran-dashboard .tdb-section').forEach(function (el) { el.style.display = visibles.indexOf(el.id) > -1 ? 'block' : 'none'; });
   document.querySelectorAll('.tdb-onglet[data-section]').forEach(function (o) {

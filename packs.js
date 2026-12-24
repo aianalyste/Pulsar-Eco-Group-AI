@@ -220,7 +220,9 @@ var VIDEOS = [
   { id: 'cours-4-batteries', titre: 'Cours 4 : batteries', resume: 'L\'énergie à stocker, la capacité et le nombre de batteries.' },
   { id: 'cours-5-cables', titre: 'Cours 5 : sections des câbles', resume: 'La perte de tension, la section et le disjoncteur de chaque liaison.' }
 ];
-function videosDuPack() { return estEtudiant() ? VIDEOS.slice(1).concat(VIDEOS[0]) : VIDEOS; }
+// Décision du boss (24/12/2026) : la vidéo de la plateforme pour les professionnels, les cours pour les étudiants
+function videosDuPack() { return estEtudiant() ? VIDEOS.slice(1) : VIDEOS.slice(0, 1); }
+function sousTitreVideos() { return estEtudiant() ? 'Un cours pour chaque partie des calculs' : 'Apprendre à utiliser PULSAR-ECO-GROUP-AI'; }
 function afficherVideos() {
   var en = typeof langueActuelle === 'function' && langueActuelle() === 'en';
   document.getElementById('videos-contenu').innerHTML = videosDuPack().map(function (v) {
@@ -239,7 +241,7 @@ function proposerVideo() {
   var z = document.getElementById('video-conseil'), cle = 'pulsar_video_vue_' + (utilisateurActuel() || {}).id, vue = false;
   try { vue = localStorage.getItem(cle) === '1'; } catch (e) { /* */ }
   z.innerHTML = vue ? '' : '<div class="conseil-video"><span>🎬 ' + '</span><p>' + (estEtudiant() ? 'Une vidéo explique chaque partie des calculs.' : 'Première visite ? Une vidéo montre comment utiliser PULSAR-ECO-GROUP-AI, étape par étape.') + '</p>' +
-    '<button type="button" id="conseil-voir">Voir les vidéos</button><button type="button" id="conseil-fermer" class="lien-discret">Ne plus afficher</button></div>';
+    '<button type="button" id="conseil-voir">' + (estEtudiant() ? 'Voir les cours' : 'Voir la vidéo') + '</button><button type="button" id="conseil-fermer" class="lien-discret">Ne plus afficher</button></div>';
   if (vue) return;
   document.getElementById('conseil-voir').onclick = function () { allerSection('videos'); };
   document.getElementById('conseil-fermer').onclick = function () { try { localStorage.setItem(cle, '1'); } catch (e) { /* */ } z.innerHTML = ''; };
