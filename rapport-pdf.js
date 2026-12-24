@@ -10,6 +10,16 @@ var PDF_COULEURS = { fonce: [13, 34, 68], bleu: [21, 101, 192], vert: [46, 125, 
 var PDF_CONTACT = 'pulsarecogroup@gmail.com · Lomé, Togo';
 var _policesPdf = null;
 
+// Couleur choisie par le professionnel : assombrie si besoin pour que le texte blanc reste lisible
+function couleursPdf(hex) {
+  var C = Object.assign({}, PDF_COULEURS);
+  if (!/^#[0-9a-f]{6}$/i.test(hex || '')) return C;
+  var c = [1, 3, 5].map(function (i) { return parseInt(hex.substr(i, 2), 16); }), l = 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
+  C.fonce = l > 110 ? c.map(function (v) { return Math.round(v * 110 / l); }) : c;
+  return C;
+}
+function piedEntreprise(nom, o) { return [nom, o.telephone, o.email].filter(Boolean).join(' · '); }
+
 function chargerPolicesPdf() {
   if (!_policesPdf) {
     _policesPdf = Promise.all(['Inter-Normal.ttf', 'Inter-Gras.ttf'].map(function (f) {
@@ -63,7 +73,7 @@ function logoPdf(doc, dataUrl, x, y, cote) {
 
 // Bandeau du haut : logo, nom, titre du document, numéro et date
 function bandeauPdf(doc, o) {
-  doc.setFillColor.apply(doc, PDF_COULEURS.fonce); doc.rect(0, 0, 210, 34, 'F');
+  doc.setFillColor.apply(doc, o.couleur || PDF_COULEURS.fonce); doc.rect(0, 0, 210, 34, 'F');
   doc.setFillColor.apply(doc, PDF_COULEURS.vert); doc.rect(0, 34, 210, 1.6, 'F');
   logoPdf(doc, o.logo, 15, 6, 22);
   doc.setFont('Inter', 'bold'); doc.setFontSize(15);
@@ -81,6 +91,15 @@ function piedsPdf(doc, texte) {
     doc.setDrawColor.apply(doc, PDF_COULEURS.trait); doc.setLineWidth(0.2); doc.line(15, 285, 195, 285);
     ecrirePdf(doc, texte, 15, 290, { taille: 7.5, couleur: PDF_COULEURS.gris });
     ecrirePdf(doc, 'Page ' + p + '/' + n, 195, 290, { taille: 7.5, couleur: PDF_COULEURS.gris, align: 'right' });
+  }
+}
+
+function filigranePdf(doc, texte) {
+  for (var p = 1; p <= doc.internal.getNumberOfPages(); p++) {
+    doc.setPage(p); doc.saveGraphicsState(); doc.setGState(new doc.GState({ opacity: 0.09 }));
+    doc.setFont('Inter', 'bold'); doc.setFontSize(34); doc.setTextColor(13, 34, 68);
+    doc.text(texte, 32, 238, { angle: 50 });
+    doc.restoreGraphicsState();
   }
 }
 
@@ -105,14 +124,15 @@ function chiffresClesPdf(doc, r, y) {
 
 function genererPDFDepuisSections(sections, contexte, r) {
   return nouveauPdf().then(function (doc) {
-    var marque = contexte.marque || {}, C = PDF_COULEURS, BAS = 280;
+    var marque = contexte.marque || {}, o = contexte.options || {}, C = couleursPdf(o.couleur), BAS = 280;
     var numero = contexte.reference || ((contexte.prefixeRef || 'PEG') + '-' + Date.now());   // référence unique du projet
-    var y = 45, partie = '';
+    var y = 45, partie = '', nbParties = 0;
     var place = function (h) { if (y + h > BAS) { doc.addPage(); y = 20; } };
 
-    bandeauPdf(doc, { nom: marque.nom || 'PULSAR ECO GROUP', logo: marque.logoDataUrl, titre: 'Rapport de dimensionnement solaire', numero: numero, date: new Date().toLocaleDateString('fr-FR') });
+    bandeauPdf(doc, { nom: marque.nom || 'PULSAR-ECO-GROUP-AI', logo: marque.logoDataUrl, titre: 'Rapport de dimensionnement solaire', numero: numero, date: new Date().toLocaleDateString('fr-FR'), couleur: C.fonce });
     ecrirePdf(doc, contexte.nomModule || '', 15, y, { taille: 13, gras: true, couleur: C.fonce });
     if (contexte.ville && contexte.ville.nom) ecrirePdf(doc, contexte.ville.nom, 195, y, { taille: 10, couleur: C.gris, align: 'right' });
+    if (o.client) { y += 6; ecrirePdf(doc, doc.splitTextToSize(textePdf('Client : ' + o.client + (o.clientContact ? ' · ' + o.clientContact : '')), 190)[0], 15, y, { taille: 9.5 }); }
     y += 6;
     y = r ? chiffresClesPdf(doc, r, y) : y + 4;
 
@@ -133,7 +153,7 @@ function genererPDFDepuisSections(sections, contexte, r) {
       var hauteur = texte ? texte.length * 4.6 + 8 : Math.min(s.lignes.length, 10) * 7.6 + (s.entetes ? 8 : 0);
       if (s.note) hauteur += 8;
       place((nouvelle ? 14 : 0) + 6 + hauteur);
-      if (nouvelle) { titrePartie(racine); partie = racine; }
+      if (nouvelle) { titrePartie(racine); partie = racine; nbParties++; }
 
       ecrirePdf(doc, textePdf(morceaux[1] || s.titre), 15, y, { taille: 10, gras: true, couleur: C.bleu });
       y += 3;
@@ -174,14 +194,15 @@ function genererPDFDepuisSections(sections, contexte, r) {
     });
 
     var img = capturerScene3D('rapport-3d'), canvas = document.querySelector('#rapport-3d-3d canvas');
-    if (img && canvas) {
+    if (img && canvas && !contexte.sans3D) {
       var h = Math.min(180 * canvas.height / canvas.width, 120), l = h * canvas.width / canvas.height;
       place(14 + h);
-      titrePartie('V. Synoptique et implantation 3D');
+      titrePartie(['', 'I', 'II', 'III', 'IV', 'V', 'VI'][nbParties + 1] + '. Synoptique et implantation 3D');
       doc.addImage(img, 'PNG', 15 + (180 - l) / 2, y - 3, l, h);
     }
 
-    piedsPdf(doc, marque.nom ? marque.nom + ' · rapport généré via Pulsar Eco Group AI' : 'PULSAR ECO GROUP · ' + PDF_CONTACT);
+    if (contexte.etudiant) filigranePdf(doc, 'PACK ÉTUDIANT · USAGE PÉDAGOGIQUE');
+    piedsPdf(doc, o.telephone || o.email ? piedEntreprise(marque.nom || '', o) : marque.nom ? marque.nom + ' · rapport généré via PULSAR-ECO-GROUP-AI' : 'PULSAR-ECO-GROUP-AI · ' + PDF_CONTACT);
     doc.save('Rapport_Solaire_' + numero + '.pdf');
   });
 }
@@ -196,10 +217,10 @@ function genererRecuPDF(p, nomClient) {
   return nouveauPdf().then(function (doc) {
     var C = PDF_COULEURS, plan = p.pulsar_plans || {}, numero = numeroRecu(p), date = new Date(p.date_validation);
     var montant = Number(p.montant).toLocaleString('fr-FR').replace(/\s/g, ' ') + ' FCFA';
-    bandeauPdf(doc, { nom: 'PULSAR ECO GROUP', titre: 'Reçu de paiement', numero: numero, date: date.toLocaleDateString('fr-FR') });
+    bandeauPdf(doc, { nom: 'PULSAR-ECO-GROUP-AI', titre: 'Reçu de paiement', numero: numero, date: date.toLocaleDateString('fr-FR') });
 
     ecrirePdf(doc, 'Émis par', 15, 48, { taille: 8, couleur: C.gris });
-    ecrirePdf(doc, 'Pulsar Eco Group', 15, 54, { taille: 11, gras: true });
+    ecrirePdf(doc, 'PULSAR-ECO-GROUP-AI', 15, 54, { taille: 11, gras: true });
     ecrirePdf(doc, ['Lomé, Togo', '+228 92 19 67 27', 'pulsarecogroup@gmail.com'], 15, 60, { taille: 9 });
     ecrirePdf(doc, 'Client', 110, 48, { taille: 8, couleur: C.gris });
     doc.setFont('Inter', 'bold'); doc.setFontSize(11);
@@ -210,7 +231,7 @@ function genererRecuPDF(p, nomClient) {
     doc.autoTable({
       startY: 80,
       head: [['Désignation', 'Montant']],
-      body: [['Abonnement Pulsar Eco Group — ' + (plan.pack === 'etudiant' ? 'Pack Étudiant' : 'Pack Professionnel') + ' — ' + (plan.libelle || p.plan_id), montant]],
+      body: [['Abonnement PULSAR-ECO-GROUP-AI — ' + (plan.pack === 'etudiant' ? 'Pack Étudiant' : 'Pack Professionnel') + ' — ' + (plan.libelle || p.plan_id), montant]],
       foot: [['Total payé', montant]],
       theme: 'plain',
       styles: { font: 'Inter', fontSize: 9.5, cellPadding: 3.5, textColor: [26, 38, 52] },
@@ -239,7 +260,7 @@ function genererRecuPDF(p, nomClient) {
       doc.setFillColor(255, 235, 238); doc.roundedRect(15, y - 6, 180, 12, 1.5, 1.5, 'F');
       ecrirePdf(doc, 'PAIEMENT DE TEST : aucun argent reçu. Ce document n\'a aucune valeur.', 105, y + 1.5, { taille: 10, gras: true, couleur: C.rouge, align: 'center' });
     }
-    piedsPdf(doc, 'PULSAR ECO GROUP · ' + PDF_CONTACT);
+    piedsPdf(doc, 'PULSAR-ECO-GROUP-AI · ' + PDF_CONTACT);
     doc.save('Recu_' + numero + '.pdf');
   });
 }

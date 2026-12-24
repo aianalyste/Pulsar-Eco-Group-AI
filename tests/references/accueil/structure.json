@@ -1,5 +1,5 @@
 {
-  "titreOnglet": "Pulsar Eco Group",
+  "titreOnglet": "PULSAR-ECO-GROUP-AI",
   "logo": [
     "images/accueil/logo.jpg"
   ],
@@ -30,10 +30,9 @@
     }
   ],
   "tarifs": [
-    "1 Heure500 FCFA",
     "1 Jour1 000 FCFA",
-    "1 Semaine4 500 FCFA",
-    "1 Mois14 000 FCFA",
+    "1 Semaine3 000 FCFA",
+    "1 Mois10 000 FCFA",
     "1 Jour1 000 FCFA",
     "1 Semaine5 000 FCFA",
     "1 Mois15 000 FCFA"
@@ -53,6 +52,6 @@
     "+228 93 77 58 00"
   ],
   "pied": [
-    "Pulsar Eco Group © 2026"
+    "PULSAR-ECO-GROUP-AI © 2026"
   ]
 }

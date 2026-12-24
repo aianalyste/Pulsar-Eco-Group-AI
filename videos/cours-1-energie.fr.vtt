@@ -1,0 +1,157 @@
+WEBVTT
+
+00:00:00.350 --> 00:00:03.197
+Bienvenue dans les cours de PULSAR-ECO-GROUP-AI.
+
+00:00:03.197 --> 00:00:07.943
+Dans cette vidéo, nous calculons l'énergie dont une maison a besoin chaque jour.
+
+00:00:08.750 --> 00:00:14.264
+Vous saurez trouver trois résultats : l'énergie totale, sa part de jour et de nuit, et
+
+00:00:14.264 --> 00:00:15.739
+la pointe de démarrage.
+
+00:00:16.550 --> 00:00:18.403
+La puissance se mesure en watts.
+
+00:00:18.403 --> 00:00:21.357
+C'est ce que l'appareil demande à un instant donné.
+
+00:00:22.150 --> 00:00:24.210
+L'énergie se mesure en wattheures.
+
+00:00:24.210 --> 00:00:27.665
+C'est la puissance multipliée par la durée d'utilisation.
+
+00:00:28.470 --> 00:00:34.089
+Par exemple, une télévision de 100 watts, allumée 5 heures, consomme 500 wattheures.
+
+00:00:34.870 --> 00:00:36.450
+Voici la première formule.
+
+00:00:36.450 --> 00:00:41.737
+L'énergie est égale à la puissance d'un appareil, multipliée par le nombre d'appareils,
+
+00:00:41.737 --> 00:00:44.715
+multipliée par les heures d'utilisation par jour.
+
+00:00:45.510 --> 00:00:48.796
+Prenons 4 lampes de 15 watts, allumées 12 heures.
+
+00:00:49.590 --> 00:00:53.340
+15 fois 4, fois 12, donne 720 wattheures.
+
+00:00:54.150 --> 00:00:56.839
+Il faut ensuite séparer le jour et la nuit.
+
+00:00:56.839 --> 00:01:00.591
+Pulsar compte comme jour les heures de 6 heures à 18 heures.
+
+00:01:00.591 --> 00:01:02.091
+Le reste, c'est la nuit.
+
+00:01:02.910 --> 00:01:05.844
+La télévision est allumée de 17 heures à 22 heures.
+
+00:01:05.844 --> 00:01:09.354
+Elle marche donc une heure le jour, et quatre heures la nuit.
+
+00:01:10.150 --> 00:01:13.499
+Cela fait 100 wattheures le jour, et 400 wattheures la nuit.
+
+00:01:13.499 --> 00:01:16.234
+Cette séparation servira à choisir les batteries.
+
+00:01:17.030 --> 00:01:19.686
+On fait le même calcul pour chaque appareil.
+
+00:01:19.686 --> 00:01:24.939
+Le réfrigérateur est branché toute la journée, mais son moteur tourne environ une heure
+
+00:01:24.939 --> 00:01:25.482
+sur deux.
+
+00:01:25.482 --> 00:01:26.991
+On compte donc 12 heures.
+
+00:01:27.790 --> 00:01:29.642
+On additionne chaque colonne.
+
+00:01:29.642 --> 00:01:34.175
+La maison consomme 5750 wattheures le jour, et 2020 wattheures la nuit.
+
+00:01:34.990 --> 00:01:39.316
+L'énergie totale est donc de 7770 wattheures par jour.
+
+00:01:39.316 --> 00:01:42.200
+C'est le premier résultat à retenir.
+
+00:01:42.990 --> 00:01:47.348
+Un appareil à moteur demande beaucoup plus de puissance au moment où il démarre.
+
+00:01:47.348 --> 00:01:50.780
+On multiplie donc sa puissance par un coefficient de démarrage.
+
+00:01:51.590 --> 00:01:55.988
+Ce coefficient vaut 1 pour une télévision, 2 pour un ventilateur, 3 pour un
+
+00:01:55.988 --> 00:01:59.624
+réfrigérateur ou une pompe immergée, et 4 pour un climatiseur.
+
+00:02:00.430 --> 00:02:06.409
+La pompe demande donc 2250 watts au démarrage, et le réfrigérateur 450 watts.
+
+00:02:07.190 --> 00:02:10.824
+Regardons maintenant quels appareils sont allumés à la même heure.
+
+00:02:11.630 --> 00:02:17.712
+Le moment le plus chargé est le matin, quand la pompe et le réfrigérateur marchent
+
+00:02:17.712 --> 00:02:18.379
+ensemble.
+
+00:02:18.379 --> 00:02:21.940
+La pointe est de 2250 plus 450, soit 2700 watts.
+
+00:02:22.750 --> 00:02:27.398
+Le fer à repasser n'entre pas dans la pointe, car il est utilisé à une autre heure.
+
+00:02:27.398 --> 00:02:32.327
+L'erreur fréquente est d'additionner tous les appareils : on achèterait un onduleur trop
+
+00:02:32.327 --> 00:02:32.607
+gros.
+
+00:02:33.390 --> 00:02:34.402
+À vous de jouer.
+
+00:02:34.402 --> 00:02:38.008
+Deux ventilateurs de 75 watts marchent 8 heures par jour.
+
+00:02:38.008 --> 00:02:41.360
+Calculez leur énergie et leur puissance au démarrage.
+
+00:02:41.360 --> 00:02:43.827
+Mettez la vidéo en pause pour chercher.
+
+00:02:48.630 --> 00:02:53.448
+Pour l'énergie : 75 fois 2, fois 8, donne 1200 wattheures.
+
+00:02:54.230 --> 00:03:00.859
+Pour le démarrage : 75 fois 2 ventilateurs, fois le coefficient 2, donne 300 watts.
+
+00:03:01.670 --> 00:03:03.288
+Retenez les trois résultats.
+
+00:03:03.288 --> 00:03:05.888
+L'énergie totale sert à choisir les panneaux.
+
+00:03:05.888 --> 00:03:09.818
+La séparation entre le jour et la nuit sert à choisir les batteries.
+
+00:03:09.818 --> 00:03:11.898
+La pointe sert à choisir l'onduleur.
+
+00:03:12.710 --> 00:03:16.077
+Dans la leçon suivante, nous calculons le nombre de panneaux.

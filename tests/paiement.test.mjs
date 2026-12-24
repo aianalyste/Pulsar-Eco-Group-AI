@@ -20,7 +20,7 @@ let denoOk = true;
 try { execFileSync(DENO, ['--version'], { stdio: 'ignore' }); } catch { denoOk = false; }
 const FAUX = 'https://faux-projet.supabase.co';
 const SECRET_WEBHOOK = 'wh_test_123';
-const PRIX = { etu_mois: [14000, 30 * 86400e3, '1 Mois', 'etudiant'], pro_jour: [1000, 86400e3, '1 Jour'], pro_mois: [15000, 30 * 86400e3, '1 Mois'] };
+const PRIX = { etu_mois: [10000, 30 * 86400e3, '1 Mois', 'etudiant'], pro_jour: [1000, 86400e3, '1 Jour'], pro_mois: [15000, 30 * 86400e3, '1 Mois'] };
 
 const uidDe = (auth) => { try { return JSON.parse(Buffer.from(String(auth).split('.')[1], 'base64url')).sub; } catch { return null; } };
 function jwt(sub, email) {
@@ -90,8 +90,16 @@ function fauxSupabase(etat) {
     if (u.pathname === '/rest/v1/rpc/pulsar_mon_acces') {
       if (etat.migrationAbsente) return [404, { code: 'PGRST202', message: 'fonction absente' }];
       const fin = etat.acces[uid];
-      return [200, { actif: fin > Date.now(), gratuit: false, admin: !!etat.admin, expire_le: fin ? new Date(fin).toISOString() : null, maintenant: new Date().toISOString() }];
+      return [200, { actif: fin > Date.now(), gratuit: false, admin: !!etat.admin, expire_le: fin ? new Date(fin).toISOString() : null, maintenant: new Date().toISOString(), pack: uid in etat.quotas ? 'etudiant' : 'professionnel', restants: etat.quotas[uid] ?? null }];
     }
+    if (u.pathname === '/rest/v1/rpc/pulsar_compter_dimensionnement') {      // même règle que la migration 7
+      if (!(etat.acces[uid] > Date.now())) return [403, { code: '42501', message: 'refusé' }];
+      if (etat.empreintes.has(corps.p_empreinte)) return [200, { autorise: true, restants: etat.quotas[uid] }];
+      if (!etat.quotas[uid]) return [200, { autorise: false, restants: 0 }];
+      etat.empreintes.add(corps.p_empreinte); etat.quotas[uid]--;
+      return [200, { autorise: true, restants: etat.quotas[uid] }];
+    }
+    if (u.pathname === '/rest/v1/profils_pro') return req.method === 'GET' ? [200, []] : [201];
     if (u.pathname === '/rest/v1/rpc/pulsar_suivi_ventes') return [200, {
       totaux: { clients: 2, actifs: 1, nb_ventes: 1, recettes: 15000, recettes_mois: 15000 }, mois: [{ mois: '2026-11', recettes: 5000 }, { mois: '2026-12', recettes: 15000 }],
       clients: [{ email: 'kossi@t.tg', inscrit_le: '2026-12-01T10:00:00Z', gratuit: false, actif: true, expire_le: '2027-01-20T10:00:00Z', projets: 3, total: 15000 }, { email: '<img src=x onerror=window.pirate=1>', inscrit_le: '2026-12-02T10:00:00Z', gratuit: false, actif: false, expire_le: null, projets: 0, total: 0 }],
@@ -116,7 +124,7 @@ async function lancer(fonction, port, env) {
 }
 
 test('Abonnement vérifié par le serveur, de bout en bout', { skip: !denoOk && 'Deno absent : définir DENO=/chemin/vers/deno', timeout: 240000 }, async (t) => {
-  const etat = { tx: {}, paiements: [], etudiants: [], acces: {}, validations: 0 };
+  const etat = { tx: {}, paiements: [], etudiants: [], acces: {}, validations: 0, quotas: {}, empreintes: new Set() };
   const fp = await fauxFedapay(etat), sb = await fauxSupabase(etat);
   const env = { SUPABASE_URL: sb.url, SUPABASE_ANON_KEY: 'cle-anon-test', SUPABASE_SERVICE_ROLE_KEY: 'cle-service-test', FEDAPAY_SECRET_KEY: 'sk_live_x', FEDAPAY_SANDBOX_KEY: 'sk_sandbox_test', FEDAPAY_WEBHOOK_SECRET: SECRET_WEBHOOK, FAUX_FEDAPAY: fp.url };
   const procs = [];
@@ -162,7 +170,7 @@ test('Abonnement vérifié par le serveur, de bout en bout', { skip: !denoOk && 
       assert.equal((await achat('e1@t.tg')).corps.code, 'etudiant_requis');
       for (const faux of [{ ...carte, declaration: false }, { ...carte, numero: '--' }, { ...carte, etablissement: '' }]) assert.equal((await achat('e1@t.tg', faux)).corps.code, 'etudiant_invalide');
       assert.equal((await achat('e1@t.tg', carte)).statut, 200);
-      assert.equal(Object.values(etat.tx).pop().amount, 14000);
+      assert.equal(Object.values(etat.tx).pop().amount, 10000);
       assert.equal((await achat('e1@t.tg')).statut, 200, 'déclaration demandée une seule fois');
       assert.equal((await achat('e2@t.tg', carte)).corps.code, 'etudiant_utilise');
       etat.etudiants[0].bloque = true;
@@ -263,6 +271,10 @@ test('Abonnement vérifié par le serveur, de bout en bout', { skip: !denoOk && 
 
         // Pack étudiant : formulaire au premier achat
         await page.click('#menu-echeance'); await page.click('.abo-plan[data-plan="etu_mois"]');
+        await page.waitForSelector('#abo-message.abo-erreur');
+        assert.match(await page.textContent('#abo-message'), /déjà un accès Professionnel/);
+        etat.acces['id-kossi@t.tg'] = Date.now() - 1000;
+        await page.click('.abo-plan[data-plan="etu_mois"]');
         await page.fill('#etu-etablissement', 'Université de Kara'); await page.fill('#etu-numero', 'UK-42-2026');
         await page.click('#form-etudiant .abo-plan'); await page.waitForSelector('#abo-message.abo-erreur');
         assert.equal(await page.inputValue('#etu-numero'), 'UK-42-2026', 'saisie conservée');
@@ -284,6 +296,52 @@ test('Abonnement vérifié par le serveur, de bout en bout', { skip: !denoOk && 
         const p2 = await ctx2.newPage(); await p2.goto(url + '/agri.html'); await connecter(p2);
         await p2.waitForSelector('#ecran-dashboard', { state: 'visible' });
         await ctx2.close();
+
+        // Pack Étudiant : 2 dimensionnements restants, rapport sans formules, puis il faut repayer
+        etat.quotas['id-etu@t.tg'] = 2; etat.acces['id-etu@t.tg'] = Date.now() + 86400e3;
+        const ctx3 = await ctx.browser().newContext({ acceptDownloads: true });
+        await ctx3.route('**/*', (r) => (r.request().url().startsWith(url) ? r.continue() : r.fulfill({ status: 503, body: '' })));
+        for (const [motif, fichier] of [[/supabase\.min\.js/, '@supabase/supabase-js/dist/umd/supabase.js'], [/jspdf\.umd\.min\.js/, 'jspdf/dist/jspdf.umd.min.js'], [/jspdf\.plugin\.autotable/, 'jspdf-autotable/dist/jspdf.plugin.autotable.min.js']])
+          await ctx3.route(motif, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: fs.readFileSync(path.join(ICI, 'node_modules', fichier)) }));
+        await brancher(ctx3);
+        const e = await ctx3.newPage(); e.on('pageerror', (x) => erreurs.push(x.message)); e.on('dialog', (d) => d.accept());
+        await e.goto(url + '/menage.html'); await e.waitForSelector('#ecran-auth', { state: 'visible' });
+        await e.fill('#auth-email', 'etu@t.tg'); await e.fill('#auth-mdp', 'motdepasse1'); await e.click('#auth-bouton');
+        await e.waitForSelector('#ecran-dashboard', { state: 'visible' });
+        assert.match(await e.textContent('#menu-restants'), /restants : 2/);
+        await e.fill('#nouveau-projet-nom', 'Exercice'); await e.click('text=+ Créer et commencer');
+        await e.waitForSelector('#panel-1', { state: 'visible' });
+        await e.fill('#villeInput', 'Lom'); await e.click('.ville-item:has-text("Lomé")');
+        const calculer = async (watts) => {
+          for (const [i, v] of ['Frigo', String(watts), '1', '12'].entries()) await e.fill(`#equipmentTable tr:nth-child(2) td:nth-child(${i + 1}) input`, v);
+          await e.click('#panel-1 .w-btn-next'); await e.waitForSelector('#panel-2', { state: 'visible' });
+          await e.click('text=Lancer le prédimensionnement');
+        };
+        await calculer(150); await e.waitForSelector('#nav-vers-3', { state: 'visible' });
+        assert.match(await e.textContent('#menu-restants'), /restants : 1/);
+        await e.click('text=Lancer le prédimensionnement'); await e.waitForTimeout(500);
+        assert.equal(etat.quotas['id-etu@t.tg'], 1, 'le même calcul relancé ne compte pas');
+        await e.click('#nav-vers-3 .w-btn-next'); await e.click('#btn-vers-4'); await e.waitForSelector('#panel-4', { state: 'visible' });
+        const choix = e.locator('input[name="onduleurChoix"]');
+        for (let i = 0; i < await choix.count() && !(await e.isEnabled('#btn-vers-5')); i++) await choix.nth(i).check();
+        await e.click('#btn-vers-5'); await e.click('text=Calculer le nombre de batteries'); await e.click('#btn-vers-6:not([disabled])');
+        await e.waitForSelector('#panel-6', { state: 'visible' });
+        assert.equal(await e.isVisible('.marque-blanche-box'), false, 'personnalisation réservée aux professionnels');
+        await e.click('#btn-valider-final'); await e.waitForSelector('#btn-pdf', { state: 'visible' });
+        assert.doesNotMatch(await e.textContent('#ia-results'), /[×÷] ?[\d(]+.*=|Détail des calculs|formule :/i);
+        assert.equal((await e.textContent('#devis-zone')).trim(), '');
+        if (process.env.CAPTURES) await e.screenshot({ path: process.env.CAPTURES + '/rapport-etudiant.png', fullPage: true });
+        const [pe] = await Promise.all([e.waitForEvent('download'), e.click('#btn-pdf')]);
+        const te = await lirePdf(pe, 'rapport-etudiant.pdf');
+        if (te) { assert.match(te, /menu « Vidéos »/); assert.doesNotMatch(te, /Détail des calculs|0\.02|10⁻/); }
+        for (const [w, reste] of [[200, 0], [300, null]]) {
+          await e.evaluate(() => allerEtape(1)); await calculer(w);
+          if (reste === 0) await e.waitForFunction(() => /restants : 0/.test(document.getElementById('menu-restants').textContent));
+        }
+        await e.waitForSelector('#abo-message.abo-erreur');
+        assert.match(await e.textContent('#abo-message'), /utilisé tous vos dimensionnements/);
+        if (process.env.CAPTURES) await e.screenshot({ path: process.env.CAPTURES + '/limite-etudiant.png' });
+        await ctx3.close();
 
         // Abonnement terminé pendant le travail : la base refuse, l'écran d'abonnement s'affiche, copie locale gardée
         await page.fill('#nouveau-projet-nom', 'Maison'); await page.click('text=+ Créer et commencer');

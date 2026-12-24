@@ -41,4 +41,4 @@ async function ouvrirSite(fn) {
   }
 }
 
-module.exports = { ouvrirSite };
+module.exports = { ouvrirSite, CDN, comptesModeLocal };

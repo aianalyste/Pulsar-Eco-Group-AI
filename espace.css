@@ -21,7 +21,7 @@ body.app-connecte > header { display: none; }
 .menu-lateral span, .menu-lateral strong { color: inherit; }
 .menu-marque { display: flex; align-items: center; gap: 10px; padding: 4px 4px 14px; border-bottom: 1px solid rgba(255, 255, 255, .14); }
 .menu-marque img { width: 44px; height: 44px; border-radius: 10px; background: #fff; object-fit: cover; flex: none; }
-.menu-marque strong { display: block; font-size: .95rem; letter-spacing: .2px; }
+.menu-marque strong { display: block; font-size: .8rem; white-space: nowrap; }
 .menu-email { display: block; font-size: .72rem; opacity: .75; word-break: break-all; }
 .menu-bloc { display: flex; flex-direction: column; gap: 6px; }
 .menu-titre { margin: 2px 4px 2px; font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; opacity: .6; }
@@ -291,3 +291,59 @@ body:not(.app-connecte) > header #logo { width: 84px; height: 84px; object-fit: 
 body.app-connecte > .pied { padding: 20px 24px 16px; }
 body.app-connecte > .pied h3 { font-size: 1.05rem; }
 body.app-connecte > .pied small { margin-top: 10px; padding-top: 10px; }
+
+/* ================================================================
+   PACKS : vidéos, options du rapport, devis
+   ================================================================ */
+.videos-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 22px; }
+.video-carte { background: #fff; border: 1px solid #dfe6ee; border-radius: 14px; overflow: hidden; box-shadow: var(--carte-ombre); }
+.video-carte video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #0d2244; }
+.video-carte h3 { margin: 14px 18px 4px; color: var(--peg-bleu-fonce); font-size: 1.05rem; text-align: left; }
+.video-carte p { margin: 0 18px 18px; color: var(--peg-gris); font-size: .92rem; }
+.conseil-video { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 14px; padding: 14px 18px; border-radius: 12px; background: #fff7e0; border: 1px solid #f5d98a; }
+.conseil-video p { flex: 1 1 240px; margin: 0; color: #4a3a07; font-weight: 600; }
+.conseil-video button { width: auto; margin: 0; min-height: 44px; }
+.conseil-video #conseil-voir { padding: 10px 16px; border: 0; border-radius: 8px; background: var(--peg-bleu-fonce); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+#menu-restants[hidden] { display: none; }
+#menu-restants { margin-top: 4px; opacity: 1; font-weight: 700; color: #ffd66b; }
+.abo-plan small { font-weight: 400; color: #546e7a; }
+#options-rapport { margin-top: 14px; }
+#options-rapport summary { cursor: pointer; padding: 10px 0; font-weight: 700; color: var(--peg-bleu); }
+#options-rapport input:not([type=checkbox]):not([type=color]), #options-rapport textarea, #devis-conditions { width: 100%; box-sizing: border-box; margin: 0; padding: 10px; border: 1.5px solid #b0bec5; border-radius: 8px; font: inherit; }
+#options-rapport input[type=color] { width: 72px; height: 44px; margin: 0; padding: 3px; }
+#options-rapport fieldset { margin: 14px 0 0; padding: 8px 14px; border: 1px solid #d0dcf5; border-radius: 8px; }
+#options-rapport .option-case { display: flex; align-items: center; gap: 10px; margin: 0; min-height: 40px; font-weight: 400; text-align: left; }
+#options-rapport .option-case input { width: 20px; height: 20px; margin: 0; }
+.rapport-client { margin: 12px 0 0; font-weight: 700; }
+.rapport-etudiant { margin: 0 0 10px; padding: 8px 14px; border-radius: 8px; background: #fff7e0; color: #4a3a07; font-weight: 700; }
+.devis { margin: 26px 0 10px; padding: 20px; background: #fff; border: 1.5px solid #c9d8ea; border-radius: 14px; }
+.devis h3 { margin: 0 0 4px; color: var(--peg-bleu-fonce); text-align: left; }
+.devis-table { overflow-x: auto; }
+.devis-table input { width: 100%; min-width: 86px; box-sizing: border-box; margin: 0; padding: 9px; border: 1.5px solid #c5d1dd; border-radius: 7px; font: inherit; font-size: .92rem; }
+.devis-table input[type=text] { min-width: 250px; }
+.devis-table input[type=number] { text-align: right; }
+.devis-table th:first-child { width: 42%; }
+.devis-table small { display: block; margin-top: 3px; color: var(--peg-gris); text-align: left; }
+.devis-table .devis-mobile { display: none; }
+.devis-total { white-space: nowrap; text-align: right; font-weight: 700; }
+.devis-reglages { display: flex; flex-wrap: wrap; gap: 14px; margin: 14px 0; }
+.devis-reglages label { flex: 0 1 150px; margin: 0; text-align: left; font-size: .9rem; }
+.devis-reglages input { width: 100%; box-sizing: border-box; margin: 4px 0 0; padding: 9px; border: 1.5px solid #c5d1dd; border-radius: 7px; font: inherit; }
+.devis > label { text-align: left; margin: 12px 0 5px; }
+#devis-totaux { margin: 16px 0; font-size: 1.15rem; }
+#devis-totaux p { margin: 0 0 4px; }
+#devis-totaux strong { font-size: 1.5rem; color: var(--peg-vert-fonce); }
+@media (max-width: 700px) {
+  .devis { padding: 14px; }
+  .devis-table thead { display: none; }
+  .devis-table tr { display: grid; grid-template-columns: 1fr 1.4fr auto; gap: 8px; padding: 12px 0; border-bottom: 1px solid #dfe6ee; }
+  .devis-table td { border: 0; padding: 0; }
+  .devis-table td:first-child { grid-column: 1 / 3; } .devis-table td:last-child { grid-column: 3; grid-row: 1; }
+  .devis-table td, .devis-table tr:nth-child(even) td { background: none; }
+  .devis-table .devis-mobile { display: block; }
+  .devis-table .devis-total { grid-column: 1 / 4; text-align: right; }
+  .devis-table input, .devis-table input[type=text] { min-width: 0; }
+}
+.abo-plan span { text-align: left; }
+#panel-6 .pdf-btn, #panel-1 .add-btn { padding: 13px 20px; min-height: 46px; border: 0; border-radius: 9px; font: inherit; font-weight: 700; color: #fff; background: #2e7d32; cursor: pointer; }
+@media (max-width: 700px) { #ia-results .ia-bloc { max-width: 100%; overflow-x: auto; } }

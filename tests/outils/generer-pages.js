@@ -14,7 +14,7 @@ const pages = {
 };
 for (const [fichier, p] of Object.entries(pages)) {
   let h = base
-    .replace('<title>Ménage — Pulsar Eco Group AI</title>', `<title>${p.titre} — Pulsar Eco Group AI</title>`)
+    .replace('<title>Ménage — PULSAR-ECO-GROUP-AI</title>', `<title>${p.titre} — PULSAR-ECO-GROUP-AI</title>`)
     .replace('<h2>Ménage</h2>', `<h2>${p.titre}</h2>`)
     .replace('<h1 id="titre-wizard" data-type="Ménage">Ménage</h1>', `<h1 id="titre-wizard" data-type="${p.type}">${p.titre}</h1>`)
     .replace(HINT_MENAGE, `<p class="w-hint" id="hint-appareils">${p.hint}</p>`);

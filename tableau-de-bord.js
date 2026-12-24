@@ -6,7 +6,7 @@
 // ================================================================
 
 var _projetsCache = [];
-var SECTIONS_TDB = ['accueil', 'nouveau', 'projets', 'historique', 'statistiques', 'paiements', 'ventes'];
+var SECTIONS_TDB = ['accueil', 'nouveau', 'projets', 'historique', 'statistiques', 'videos', 'paiements', 'ventes'];
 // Blocs affichés pour chaque entrée du menu latéral
 var BLOCS_TDB = {
   accueil: ['tdb-accueil', 'tdb-nouveau', 'tdb-recents-section'],
@@ -14,6 +14,7 @@ var BLOCS_TDB = {
   projets: ['tdb-projets'],
   historique: ['tdb-historique'],
   statistiques: ['tdb-statistiques'],
+  videos: ['tdb-videos'],
   paiements: ['tdb-paiements'],
   ventes: ['tdb-ventes']
 };
@@ -23,6 +24,7 @@ var TITRES_TDB = {
   projets: ['Mes projets', 'Ouvrir, dupliquer, renommer ou supprimer vos projets'],
   historique: ['Historique', 'Toutes les versions enregistrées de vos projets'],
   statistiques: ['Statistiques', 'Chiffres clés de votre compte'],
+  videos: ['Vidéos', 'Apprendre à utiliser Pulsar et à faire les calculs'],
   paiements: ['Mes paiements', 'Vos abonnements payés et vos reçus'],
   ventes: ['Suivi des ventes', 'Vos clients, leurs abonnements et vos recettes']
 };
@@ -57,6 +59,8 @@ function afficherTableauDeBord(section, depuisHistorique) {
   if (!depuisHistorique) history.pushState({ ecran: 'dashboard', section: section }, '');
   if (section === 'accueil' || section === 'nouveau' || section === 'projets' || section === 'statistiques') chargerProjetsTdb(section);
   if (section === 'historique') afficherHistorique();
+  if (section === 'videos') afficherVideos(); else arreterVideos();
+  if (section === 'accueil') proposerVideo();
   if (section === 'paiements') afficherMesPaiements();
   if (section === 'ventes') afficherSuiviVentes();
   if (section === 'nouveau' || section === 'accueil') {

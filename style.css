@@ -72,7 +72,11 @@ html[lang=en] .feuille .fr, html:not([lang=en]) .feuille .en { display: none; }
 .pack h3 { font-size: 1.45rem; }
 .pack > p { margin-top: 6px; color: var(--gris); }
 .pack.pro > p { color: #cbd8ea; }
-.pack dl { flex: 1; margin: 20px 0 26px; }
+.pack dl { margin: 20px 0 0; }
+.avantages { flex: 1; margin: 18px 0 26px; padding: 0; list-style: none; }
+.avantages li { position: relative; padding: 5px 0 5px 28px; }
+.avantages li::before { content: '✓'; position: absolute; left: 4px; font-weight: 700; color: #2e7d32; }
+.pack.pro .avantages li::before { color: #f5b81c; }
 .pack dl div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 12px 0; border-top: 1px solid var(--trait); }
 .pack.pro dl div { border-color: rgba(255, 255, 255, .2); }
 .pack dd { margin: 0; font-size: 1.2rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -88,3 +92,4 @@ html[lang=en] .feuille .fr, html:not([lang=en]) .feuille .en { display: none; }
 }
 @media (max-width: 480px) { .actions .bouton { width: 100%; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .card img { transition: none; } }
+@media (max-width: 480px) { .marque { font-size: .92rem; white-space: nowrap; } }
