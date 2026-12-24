@@ -324,6 +324,7 @@ body.app-connecte > .pied small { margin-top: 10px; padding-top: 10px; }
 .devis-table input[type=number] { text-align: right; }
 .devis-table th:first-child { width: 42%; }
 .devis-table small { display: block; margin-top: 3px; color: var(--peg-gris); text-align: left; }
+.devis-table .devis-mobile { display: none; }
 .devis-total { white-space: nowrap; text-align: right; font-weight: 700; }
 .devis-reglages { display: flex; flex-wrap: wrap; gap: 14px; margin: 14px 0; }
 .devis-reglages label { flex: 0 1 150px; margin: 0; text-align: left; font-size: .9rem; }
@@ -338,6 +339,11 @@ body.app-connecte > .pied small { margin-top: 10px; padding-top: 10px; }
   .devis-table tr { display: grid; grid-template-columns: 1fr 1.4fr auto; gap: 8px; padding: 12px 0; border-bottom: 1px solid #dfe6ee; }
   .devis-table td { border: 0; padding: 0; }
   .devis-table td:first-child { grid-column: 1 / 3; } .devis-table td:last-child { grid-column: 3; grid-row: 1; }
-  .devis-table .devis-total { grid-column: 1 / 4; }
+  .devis-table td, .devis-table tr:nth-child(even) td { background: none; }
+  .devis-table .devis-mobile { display: block; }
+  .devis-table .devis-total { grid-column: 1 / 4; text-align: right; }
   .devis-table input, .devis-table input[type=text] { min-width: 0; }
 }
+.abo-plan span { text-align: left; }
+#panel-6 .pdf-btn, #panel-1 .add-btn { padding: 13px 20px; min-height: 46px; border: 0; border-radius: 9px; font: inherit; font-weight: 700; color: #fff; background: #2e7d32; cursor: pointer; }
+@media (max-width: 700px) { #ia-results .ia-bloc { max-width: 100%; overflow-x: auto; } }

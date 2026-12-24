@@ -81,8 +81,8 @@ function dessinerLignesDevis() {
     var p = l.cle && _prixDevis[l.cle];
     return '<tr><td><input type="text" aria-label="Désignation" maxlength="140" data-sans-traduction value="' + esc(l.cle ? T(l.lib) : l.lib) + '" oninput="changerLigneDevis(' + i + ',\'lib\',this)">' +
       (p ? '<small>Dernier prix : ' + dateFr(p.date).slice(0, 10) + '</small>' : '') + '</td>' +
-      '<td><input type="number" aria-label="Quantité" min="0" step="any" value="' + esc(l.qte) + '" oninput="changerLigneDevis(' + i + ',\'qte\',this)"></td>' +
-      '<td><input type="number" aria-label="Prix unitaire (FCFA)" min="0" step="any" placeholder="à remplir" value="' + esc(l.pu === null ? '' : l.pu) + '" oninput="changerLigneDevis(' + i + ',\'pu\',this)" onchange="garderPrixDevis(' + i + ')"></td>' +
+      '<td><small class="devis-mobile" aria-hidden="true">Quantité</small><input type="number" aria-label="Quantité" min="0" step="any" value="' + esc(l.qte) + '" oninput="changerLigneDevis(' + i + ',\'qte\',this)"></td>' +
+      '<td><small class="devis-mobile" aria-hidden="true">Prix unitaire (FCFA)</small><input type="number" aria-label="Prix unitaire (FCFA)" min="0" step="any" placeholder="à remplir" value="' + esc(l.pu === null ? '' : l.pu) + '" oninput="changerLigneDevis(' + i + ',\'pu\',this)" onchange="garderPrixDevis(' + i + ')"></td>' +
       '<td class="devis-total" id="devis-total-' + i + '"></td>' +
       '<td><button type="button" class="del-btn" aria-label="Retirer la ligne" onclick="retirerLigneDevis(' + i + ')">✕</button></td></tr>';
   }).join('');

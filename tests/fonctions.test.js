@@ -137,3 +137,22 @@ test('Cochage : pour TOUT appareil (connu, inconnu, vide, bizarre) et toute dur�
     }
   }
 });
+
+test('Vidéos du cours : les nombres montrés sont ceux du moteur (maison Kossi, Lomé)', () => {
+  const { chargerMoteur } = require('./aides/charger');
+  const scenes = JSON.stringify(require(path.join(R, 'outils', 'videos', 'scenes-cours.js'))).replace(/[\u00a0\u202f]/g, ' ');
+  const vm = require('vm'), m = chargerMoteur();
+  const ap = (nom, pu, nombre, ...plages) => ({ nom, pu, nombre, heuresActives: Array.from({ length: 24 }, (_, h) => plages.some(([a, b]) => h >= a && h < b)) });
+  m.entree = {
+    IR: 6.13, joursAutonomie: 1, heureLever: 6, heureCoucher: 18, Vmax_MPPT: 500, L1: 30, L2: 1, L3: 30, batterie: { type: 'Lithium-LiFePO4', capacite: 74 },
+    equipements: [ap('Télé salon', 100, 1, [17, 22]), ap('Réfrigérateur', 150, 1, ...Array.from({ length: 12 }, (_, i) => [2 * i, 2 * i + 1])), ap('Fer à repasser', 1000, 1, [15, 16]), ap('Lampe LED', 15, 4, [0, 6], [18, 24]), ap('Pompe immergée', 750, 1, [9, 14])]
+  };
+  const calculer = () => vm.runInContext(`entree.panneau = PANNEAUX_CATALOGUE.find((p) => p.puissance === 545 && p.voc === 49.5); entree.onduleur = ONDULEURS_CATALOGUE.find((o) => /SUN-3.6K/.test(o.modele)); calculDimensionnementComplet(entree)`, m);
+  const r = calculer(), fr = (n, d = 0) => n.toFixed(d).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  for (const t of [fr(r.bilan.E_jour_total), fr(r.bilan.E_nuit_total), fr(r.bilan.E_total) + ' Wh', fr(r.bilan.P_pointe_max) + ' W', fr(r.Ej) + ' Wh', fr(r.Pc) + ' Wc', r.NP + ' × 545 W',
+    fr(r.V_string, 1) + ' V', fr(r.Pconv.normalise) + ' W', r.Ic.normalise + ' A', fr(r.stockage.avecMarge, 1) + ' Wh', fr(r.Cb, 1) + ' Ah', r.Nb + ' × 74 Ah',
+    fr(r.S1.S_calc, 2), fr(r.S2.S_calc, 2), fr(r.S3.S_calc, 2), [r.D1.I, r.D2.I, r.D3.I].join(', ')]) assert.ok(scenes.includes(t), 'nombre absent du cours : ' + t);
+  assert.deepEqual([r.S1.S_normalise, r.S2.S_normalise, r.S3.S_normalise], [4, 2.5, 4]);
+  m.entree.joursAutonomie = 2;
+  const r2 = calculer(); assert.deepEqual([r2.Nb_initial, r2.Nb], [4, 3]);
+});

@@ -1,0 +1,169 @@
+WEBVTT
+
+00:00:00.350 --> 00:00:03.206
+Dans cette leçon, nous calculons le nombre de batteries.
+
+00:00:03.990 --> 00:00:09.012
+Nous partons des énergies de la première leçon : 5750 wattheures le jour, et 2020
+
+00:00:09.012 --> 00:00:10.190
+wattheures la nuit.
+
+00:00:10.990 --> 00:00:13.222
+La nuit, les panneaux ne produisent rien.
+
+00:00:13.222 --> 00:00:16.435
+Les batteries doivent donc fournir toute l'énergie de nuit.
+
+00:00:17.230 --> 00:00:20.645
+Le jour, les panneaux alimentent directement les appareils.
+
+00:00:20.645 --> 00:00:25.160
+On stocke seulement 30 pour cent du besoin de jour, pour les passages nuageux.
+
+00:00:25.950 --> 00:00:28.574
+On ajoute ensuite une marge de 10 pour cent.
+
+00:00:29.390 --> 00:00:30.497
+Voici la formule.
+
+00:00:30.497 --> 00:00:36.031
+L'énergie à stocker est égale à 1,10 multiplié par 30 pour cent de l'énergie de jour,
+
+00:00:36.031 --> 00:00:37.529
+plus l'énergie de nuit.
+
+00:00:38.310 --> 00:00:42.490
+30 pour cent de 5750 donne 1725 wattheures.
+
+00:00:43.270 --> 00:00:48.574
+On ajoute les 2020 wattheures de la nuit, puis on multiplie par 1,10.
+
+00:00:48.574 --> 00:00:51.188
+Il faut stocker 4119,5 wattheures.
+
+00:00:51.990 --> 00:00:54.696
+Une batterie ne doit pas être vidée complètement.
+
+00:00:54.696 --> 00:00:58.396
+La part que l'on peut utiliser s'appelle la profondeur de décharge.
+
+00:00:58.396 --> 00:01:00.163
+Elle dépend du type de batterie.
+
+00:01:00.950 --> 00:01:05.548
+Une batterie au lithium fer phosphate est utilisable à 95 pour cent.
+
+00:01:06.350 --> 00:01:09.425
+Une batterie A G M, seulement à 50 pour cent.
+
+00:01:09.425 --> 00:01:14.686
+Une batterie A G M de 100 ampères-heures ne donne donc que 50 ampères-heures.
+
+00:01:14.686 --> 00:01:17.078
+L'oublier est une erreur fréquente.
+
+00:01:17.870 --> 00:01:20.231
+La capacité se compte en ampères-heures.
+
+00:01:20.231 --> 00:01:25.366
+On multiplie l'énergie à stocker par le nombre de jours d'autonomie, puis on divise par
+
+00:01:25.366 --> 00:01:30.560
+les deux rendements de 0,9, par la tension du système, et par la profondeur de décharge.
+
+00:01:31.350 --> 00:01:36.268
+Pour la maison Kossi, nous prenons un jour d'autonomie, un système de 48 volts, et des
+
+00:01:36.268 --> 00:01:38.270
+batteries au lithium fer phosphate.
+
+00:01:39.070 --> 00:01:42.367
+Il faut une capacité de 111,5 ampères-heures.
+
+00:01:43.150 --> 00:01:47.499
+On divise par la capacité d'une seule batterie, et on arrondit au nombre entier
+
+00:01:47.499 --> 00:01:48.049
+supérieur.
+
+00:01:48.830 --> 00:01:52.925
+Avec des batteries de 74 ampères-heures, on trouve 1,5.
+
+00:01:52.925 --> 00:01:54.786
+Il faut donc 2 batteries.
+
+00:01:55.590 --> 00:01:59.694
+Dans la méthode de Pulsar, les batteries sont montées en parallèle.
+
+00:01:59.694 --> 00:02:03.369
+Chacune doit donc avoir la tension du système, ici 48 volts.
+
+00:02:04.150 --> 00:02:07.897
+Parfois, l'arrondi ajoute une batterie presque inutile.
+
+00:02:07.897 --> 00:02:11.303
+Pour deux jours d'autonomie, le calcul donne 3,01.
+
+00:02:11.303 --> 00:02:13.415
+On arrondit donc à 4 batteries.
+
+00:02:14.230 --> 00:02:16.614
+On essaie alors avec une batterie de moins.
+
+00:02:16.614 --> 00:02:19.719
+Avec 3 batteries, il manque seulement un demi pour cent.
+
+00:02:19.719 --> 00:02:22.436
+Pulsar accepte un manque de 10 pour cent au plus.
+
+00:02:22.436 --> 00:02:23.878
+On garde donc 3 batteries.
+
+00:02:24.670 --> 00:02:28.080
+Avec 2 batteries, il manquerait 34 pour cent.
+
+00:02:28.080 --> 00:02:28.838
+On refuse.
+
+00:02:29.630 --> 00:02:30.608
+À vous de jouer.
+
+00:02:30.608 --> 00:02:35.926
+Il faut stocker 2000 wattheures, en 24 volts, pour un jour, avec des batteries A G M de
+
+00:02:35.926 --> 00:02:37.088
+100 ampères-heures.
+
+00:02:37.088 --> 00:02:38.310
+Combien en faut-il ?
+
+00:02:38.310 --> 00:02:40.694
+Mettez la vidéo en pause pour chercher.
+
+00:02:45.510 --> 00:02:48.365
+La capacité est de 205,8 ampères-heures.
+
+00:02:48.365 --> 00:02:51.791
+On divise par 100, et on arrondit à 3 batteries.
+
+00:02:52.590 --> 00:02:54.375
+On essaie avec 2 batteries.
+
+00:02:54.375 --> 00:02:56.357
+Elles donnent 1944 wattheures.
+
+00:02:56.357 --> 00:02:58.406
+Il manque moins de 3 pour cent.
+
+00:02:58.406 --> 00:03:00.125
+On garde donc 2 batteries.
+
+00:03:00.910 --> 00:03:05.248
+Pour la maison Kossi, avec un jour d'autonomie, il faut 2 batteries de 74
+
+00:03:05.248 --> 00:03:07.446
+ampères-heures, montées en parallèle.
+
+00:03:08.230 --> 00:03:11.550
+Dans la dernière leçon, nous calculons la section des câbles.

@@ -1,0 +1,157 @@
+WEBVTT
+
+00:00:00.350 --> 00:00:04.959
+In this lesson, we calculate the number of solar panels and how to wire them.
+
+00:00:05.750 --> 00:00:11.683
+We start from the energy found in the first lesson: 7,770 watt-hours per day for the
+
+00:00:11.683 --> 00:00:12.530
+Kossi house.
+
+00:00:13.350 --> 00:00:16.475
+First, add a 20 percent reserve.
+
+00:00:16.475 --> 00:00:19.991
+So multiply the total energy by 1.2.
+
+00:00:20.790 --> 00:00:27.768
+For the Kossi house, 1.2 times 7,770 gives 9,324 watt-hours to produce every day.
+
+00:00:28.550 --> 00:00:34.496
+Part of the energy is lost on the way: in the inverter, in the charge controller, and
+
+00:00:34.496 --> 00:00:36.805
+because of heat, dust and cables.
+
+00:00:37.590 --> 00:00:41.410
+The product of these three numbers is always 0.567.
+
+00:00:41.410 --> 00:00:42.907
+You can remember it.
+
+00:00:43.710 --> 00:00:47.544
+You also need the sunlight received at the site.
+
+00:00:47.544 --> 00:00:49.461
+This is the irradiation.
+
+00:00:49.461 --> 00:00:51.617
+For Lomé, Pulsar uses 6.13.
+
+00:00:51.617 --> 00:00:54.972
+In the software, you just choose the town.
+
+00:00:55.790 --> 00:01:00.319
+The peak power is the total panel power needed.
+
+00:01:00.319 --> 00:01:06.100
+Divide the energy to produce by 0.567 times the irradiation.
+
+00:01:06.910 --> 00:01:13.446
+Here, divide 9,324 by 0.567 times 6.13.
+
+00:01:14.230 --> 00:01:16.726
+The result is 2,683 watts-peak.
+
+00:01:17.510 --> 00:01:20.661
+The peak power also gives the system voltage.
+
+00:01:20.661 --> 00:01:26.264
+The more powerful the system, the higher the voltage, to keep cables reasonable.
+
+00:01:27.070 --> 00:01:30.771
+With 2,683 watts-peak, we are above 2,000.
+
+00:01:30.771 --> 00:01:33.502
+So the system will be 48 volts.
+
+00:01:34.310 --> 00:01:39.442
+To find the number of panels, divide the peak power by the power of a single panel.
+
+00:01:40.230 --> 00:01:48.194
+With 545-watt panels, 2,683 divided by 545 gives 4.92.
+
+00:01:48.990 --> 00:01:51.898
+Always round up to the next whole number.
+
+00:01:51.898 --> 00:01:53.530
+So 5 panels are needed.
+
+00:01:54.310 --> 00:01:55.756
+Now connect the panels.
+
+00:01:55.756 --> 00:02:00.347
+In series, they are wired one after the other, and their voltages add up.
+
+00:02:01.150 --> 00:02:05.782
+In parallel, they are wired side by side, and the currents add up.
+
+00:02:06.590 --> 00:02:11.881
+The voltage of a string must never exceed the inverter maximum voltage, or the inverter
+
+00:02:11.881 --> 00:02:12.671
+is destroyed.
+
+00:02:12.671 --> 00:02:16.563
+Use the open-circuit voltage, marked Voc on the panel datasheet.
+
+00:02:17.350 --> 00:02:21.221
+Here, 5 times 49.5 volts gives 247.5 volts.
+
+00:02:21.221 --> 00:02:24.012
+The inverter accepts 500 volts.
+
+00:02:24.012 --> 00:02:27.253
+A single string of 5 panels is fine.
+
+00:02:28.070 --> 00:02:32.780
+If the voltage is too high, make at least two equal strings in parallel.
+
+00:02:32.780 --> 00:02:35.593
+If they do not split evenly, add one panel.
+
+00:02:36.390 --> 00:02:37.943
+Finish with a check.
+
+00:02:37.943 --> 00:02:42.369
+Calculate what the chosen panels will produce in one day.
+
+00:02:43.150 --> 00:02:47.515
+Our 5 panels produce 9,471 watt-hours per day.
+
+00:02:48.310 --> 00:02:50.353
+That is 122 percent of the need.
+
+00:02:50.353 --> 00:02:53.163
+The result must always be above 100 percent.
+
+00:02:53.950 --> 00:02:54.696
+Your turn.
+
+00:02:54.696 --> 00:02:58.126
+A house in Lomé uses 4,000 watt-hours per day.
+
+00:02:58.126 --> 00:03:00.810
+How many 400-watt panels are needed?
+
+00:03:00.810 --> 00:03:03.122
+Pause the video to work it out.
+
+00:03:07.910 --> 00:03:13.030
+The energy to produce is 1.2 times 4,000, that is 4,800 watt-hours.
+
+00:03:13.830 --> 00:03:17.174
+The peak power is 1,381 watts-peak.
+
+00:03:17.990 --> 00:03:23.493
+Divide by 400, which gives 3.45, and round up to 4 panels.
+
+00:03:24.310 --> 00:03:31.422
+The Kossi house needs 5 panels of 545 watts, wired in a single string, with a 48-volt
+
+00:03:31.422 --> 00:03:32.007
+system.
+
+00:03:32.790 --> 00:03:35.611
+In the next lesson, we choose the inverter.

@@ -1090,7 +1090,8 @@ window.TEXTES_EN = {
   '{} dimensionnements': '{} sizings',
   'Le pack Professionnel commence dès le paiement et remplace le temps Étudiant qu\'il vous reste.': 'The Professional Plan starts as soon as you pay and replaces your remaining Student time.',
   'Vous avez déjà un accès Professionnel en cours. Vous pourrez prendre le pack Étudiant quand il sera terminé.': 'You already have an active Professional Plan. You can take the Student Plan when it ends.',
-  'Section = 2 × 0,016 × longueur × courant ÷ (0,02 × tension)': 'Cross-section = 2 × 0.016 × length × current ÷ (0.02 × voltage)'
+  'Section = 2 × 0,016 × longueur × courant ÷ (0,02 × tension)': 'Cross-section = 2 × 0.016 × length × current ÷ (0.02 × voltage)',
+  'résultat en mm²': 'result in mm²'
 };
 
 // Noms d'appareils anglais → nom français reconnu par Pulsar (heures proposées, coefficient de démarrage)

@@ -91,7 +91,7 @@ function sectionsDetail(r) {
       ['Capacité = énergie × jours ÷ (0,9 × 0,9 × tension × décharge)', n(r.stockage.avecMarge) + ' × ' + r.joursAuto + ' ÷ (0.81 × ' + r.Vsys + ' × ' + r.TD + ') = ' + n(r.Cb) + ' Ah'],
       ['Nombre de batteries', n(r.Cb) + ' ÷ ' + r.batterie.capacite + ' → ' + r.Nb_initial + (r.Nb !== r.Nb_initial ? ' → ' + r.Nb : '')]] },
     { titre: 'V. Détail des calculs — Câbles (perte de tension de 2 %)', type: 'kv', lignes: [
-      ['Section = 2 × 0,016 × longueur × courant ÷ (0,02 × tension)', 'mm²'],
+      ['Section = 2 × 0,016 × longueur × courant ÷ (0,02 × tension)', 'résultat en mm²'],
       ['Champ PV → Onduleur', cable(r.L1, r.I1, r.V1, r.S1)], ['Onduleur → Batterie', cable(r.L2, r.I2, r.V2, r.S2)], ['Onduleur → Charges', cable(r.L3, r.I3, r.V3, r.S3)]],
       note: NOTE_CABLES }
   ];

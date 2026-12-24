@@ -1,0 +1,163 @@
+WEBVTT
+
+00:00:00.350 --> 00:00:05.896
+In this last lesson, we calculate the cable cross-sections and the breaker that protects
+
+00:00:05.896 --> 00:00:06.527
+each link.
+
+00:00:07.310 --> 00:00:10.836
+A cable that is too thin loses energy and can overheat.
+
+00:00:10.836 --> 00:00:13.208
+So this step is important for safety.
+
+00:00:13.990 --> 00:00:15.212
+There are three links.
+
+00:00:15.212 --> 00:00:17.821
+The first goes from the panels to the inverter.
+
+00:00:17.821 --> 00:00:20.597
+The second connects the batteries to the inverter.
+
+00:00:20.597 --> 00:00:23.429
+The third goes from the inverter to the appliances.
+
+00:00:24.230 --> 00:00:25.687
+Here is the formula.
+
+00:00:25.687 --> 00:00:32.022
+The cross-section, in square millimetres, equals 2 times 0.016, times the length, times
+
+00:00:32.022 --> 00:00:35.445
+the current, divided by 0.02 times the voltage.
+
+00:00:36.230 --> 00:00:39.551
+The 2 counts the way out and the way back.
+
+00:00:39.551 --> 00:00:42.319
+0.016 is the resistivity of copper.
+
+00:00:42.319 --> 00:00:46.273
+And 0.02 means we accept a 2 percent voltage loss.
+
+00:00:47.070 --> 00:00:51.540
+Then take the size sold in shops, just above the result.
+
+00:00:52.350 --> 00:00:55.626
+You need the voltage and the current of each link.
+
+00:00:55.626 --> 00:01:00.999
+For the panels, take the string voltage and the charge controller rating: 20 amps.
+
+00:01:01.790 --> 00:01:06.931
+For the batteries, the current is 0.4 times the total capacity.
+
+00:01:06.931 --> 00:01:10.277
+Two 74 amp-hour batteries give 59.2 amps.
+
+00:01:11.070 --> 00:01:16.350
+For the appliances, divide the inverter power by 230 volts.
+
+00:01:16.350 --> 00:01:19.661
+3,400 divided by 230 gives 14.8 amps.
+
+00:01:20.470 --> 00:01:24.136
+Start with the panels, with 30 metres of cable.
+
+00:01:24.136 --> 00:01:27.099
+The result is 3.88 square millimetres.
+
+00:01:27.910 --> 00:01:31.289
+The next size sold in shops is 4 square millimetres.
+
+00:01:32.070 --> 00:01:36.665
+For the appliances, also with 30 metres, the result is 3.09.
+
+00:01:36.665 --> 00:01:39.268
+Take 4 square millimetres as well.
+
+00:01:40.070 --> 00:01:44.071
+For the batteries, the cable is only one metre long.
+
+00:01:44.071 --> 00:01:47.918
+The formula gives 1.97, so 2.5 square millimetres.
+
+00:01:48.710 --> 00:01:49.480
+Be careful.
+
+00:01:49.480 --> 00:01:54.453
+This size does limit the voltage loss, but it is too small for 59 amps.
+
+00:01:54.453 --> 00:01:57.675
+The cable would overheat, with a risk of fire.
+
+00:01:57.675 --> 00:01:59.496
+Never install it this way.
+
+00:02:00.310 --> 00:02:04.022
+For each link, also open the cable manufacturer's table.
+
+00:02:04.022 --> 00:02:07.799
+Choose a size that can carry at least the breaker rating.
+
+00:02:07.799 --> 00:02:10.318
+Then keep the larger of the two sizes.
+
+00:02:11.110 --> 00:02:14.627
+The breaker cuts the current if there is a problem.
+
+00:02:14.627 --> 00:02:18.006
+Its rating is 1.25 times the current of the link.
+
+00:02:18.790 --> 00:02:25.695
+Take the next standard rating: 25 amps for the panels, 80 amps for the batteries, and 20
+
+00:02:25.695 --> 00:02:27.579
+amps for the appliances.
+
+00:02:28.390 --> 00:02:32.704
+For the panels and the batteries, use breakers made for direct current.
+
+00:02:32.704 --> 00:02:37.260
+A model made only for alternating current may fail to cut the electric arc.
+
+00:02:38.070 --> 00:02:38.865
+Your turn.
+
+00:02:38.865 --> 00:02:42.365
+A 20-metre link carries 10 amps at 24 volts.
+
+00:02:42.365 --> 00:02:44.672
+What cross-section is needed?
+
+00:02:44.672 --> 00:02:47.137
+Pause the video to work it out.
+
+00:02:51.950 --> 00:02:53.448
+The result is 13.3.
+
+00:02:53.448 --> 00:02:57.628
+The next size sold in shops is 16 square millimetres.
+
+00:02:57.628 --> 00:03:00.704
+At low voltage, cables must be thicker.
+
+00:03:01.510 --> 00:03:07.698
+You can now size the whole system of the Kossi house: panels, inverter, batteries,
+
+00:03:07.698 --> 00:03:09.207
+cables and breakers.
+
+00:03:09.990 --> 00:03:14.951
+Redo this project in Pulsar and compare the results with your calculations.
+
+00:03:14.951 --> 00:03:17.795
+In the hours step, set the iron from 3 p.m.
+
+00:03:17.795 --> 00:03:19.713
+to 4 p.m., as in this course.
+
+00:03:19.713 --> 00:03:21.565
+Good luck, and see you soon.

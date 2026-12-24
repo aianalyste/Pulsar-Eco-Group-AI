@@ -51,6 +51,7 @@ async function parcours(langue) {
     await controler('2-tableau');
     await page.click('.tdb-onglet[data-section="videos"]'); await page.waitForSelector('#videos-contenu video');
     assert.equal(await page.locator('#videos-contenu video').count(), 6);
+    if (langue === 'fr') assert.ok(await page.evaluate(async () => { const v = document.querySelector('#videos-contenu video'); v.muted = true; await v.play(); v.pause(); return v.videoWidth === 1920 && v.duration > 100; }), 'la vidéo se lit');
     await controler('2-videos');
     await page.click('.tdb-onglet[data-section="accueil"]');
     await page.fill('#nouveau-projet-nom', 'Maison Kossi');
