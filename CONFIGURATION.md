@@ -1,4 +1,4 @@
-# PULSAR ECO GROUP — Configuration avant redéploiement
+# PULSAR-ECO-GROUP-AI — Configuration avant redéploiement
 
 Ce fichier dit **exactement où mettre chaque clé** et comment activer chaque fonction. Aucune vraie clé n'est dans le code : à chaque endroit à remplir, vous trouverez le commentaire `⚠️ REMPLACE ICI PAR TA VRAIE CLÉ AVANT DE REDÉPLOYER`.
 

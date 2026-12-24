@@ -1,6 +1,6 @@
 ---
-titre: Guide d'utilisation de la plateforme Pulsar Eco Group
-source: Plateforme Pulsar Eco Group — guide intégré
+titre: Guide d'utilisation de la plateforme PULSAR-ECO-GROUP-AI
+source: Plateforme PULSAR-ECO-GROUP-AI — guide intégré
 categorie: guide
 ---
 

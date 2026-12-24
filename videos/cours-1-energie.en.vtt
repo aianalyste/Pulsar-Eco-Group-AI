@@ -1,157 +1,157 @@
 WEBVTT
 
-00:00:00.350 --> 00:00:02.414
-Welcome to the Pulsar lessons.
+00:00:00.350 --> 00:00:03.430
+Welcome to the PULSAR-ECO-GROUP-AI lessons.
 
-00:00:02.414 --> 00:00:06.747
+00:00:03.430 --> 00:00:07.943
 In this video, we calculate the energy a house needs every day.
 
-00:00:07.550 --> 00:00:13.040
+00:00:08.750 --> 00:00:14.518
 You will learn to find three results: the total energy, its day and night shares, and
 
-00:00:13.040 --> 00:00:14.203
+00:00:14.518 --> 00:00:15.739
 the start-up peak.
 
-00:00:14.990 --> 00:00:16.673
+00:00:16.550 --> 00:00:18.258
 Power is measured in watts.
 
-00:00:16.673 --> 00:00:19.727
+00:00:18.258 --> 00:00:21.357
 It is what the appliance draws at a given moment.
 
-00:00:20.510 --> 00:00:22.615
+00:00:22.150 --> 00:00:24.454
 Energy is measured in watt-hours.
 
-00:00:22.615 --> 00:00:25.549
+00:00:24.454 --> 00:00:27.665
 It is the power multiplied by the time of use.
 
-00:00:26.350 --> 00:00:32.004
+00:00:28.470 --> 00:00:34.089
 For example, a 100-watt television switched on for 5 hours uses 500 watt-hours.
 
-00:00:32.790 --> 00:00:34.687
+00:00:34.870 --> 00:00:36.839
 Here is the first formula.
 
-00:00:34.687 --> 00:00:40.743
+00:00:36.839 --> 00:00:43.125
 Energy equals the power of one appliance, times the number of appliances, times the
 
-00:00:40.743 --> 00:00:42.275
+00:00:43.125 --> 00:00:44.715
 hours of use per day.
 
-00:00:43.070 --> 00:00:46.286
+00:00:45.510 --> 00:00:48.796
 Take 4 lamps of 15 watts, switched on for 12 hours.
 
-00:00:47.070 --> 00:00:50.959
+00:00:49.590 --> 00:00:53.340
 15 times 4, times 12, gives 720 watt-hours.
 
-00:00:51.750 --> 00:00:54.086
+00:00:54.150 --> 00:00:56.500
 Next, separate day and night.
 
-00:00:54.086 --> 00:00:56.906
+00:00:56.500 --> 00:00:59.336
 Pulsar counts the hours from 6 a.m.
 
-00:00:56.906 --> 00:00:57.631
+00:00:59.336 --> 00:01:00.065
 to 6 p.m.
 
-00:00:57.631 --> 00:00:58.195
+00:01:00.065 --> 00:01:00.633
 as day.
 
-00:00:58.195 --> 00:00:59.645
+00:01:00.633 --> 00:01:02.091
 The rest is night.
 
-00:01:00.430 --> 00:01:02.548
+00:01:02.910 --> 00:01:05.036
 The television is on from 5 p.m.
 
-00:01:02.548 --> 00:01:03.210
+00:01:05.036 --> 00:01:05.700
 to 10 p.m.
 
-00:01:03.210 --> 00:01:06.850
+00:01:05.700 --> 00:01:09.354
 So it runs one hour in the day and four hours at night.
 
-00:01:07.670 --> 00:01:11.192
+00:01:10.150 --> 00:01:13.555
 That makes 100 watt-hours by day and 400 watt-hours by night.
 
-00:01:11.192 --> 00:01:13.963
+00:01:13.555 --> 00:01:16.234
 This split will be used to choose the batteries.
 
-00:01:14.750 --> 00:01:17.173
+00:01:17.030 --> 00:01:19.462
 Do the same for each appliance.
 
-00:01:17.173 --> 00:01:23.035
+00:01:19.462 --> 00:01:25.344
 The fridge is plugged in all day, but its motor runs about one hour in two.
 
-00:01:23.035 --> 00:01:24.677
+00:01:25.344 --> 00:01:26.991
 So we count 12 hours.
 
-00:01:25.470 --> 00:01:26.881
+00:01:27.790 --> 00:01:29.169
 Add up each column.
 
-00:01:26.881 --> 00:01:32.006
+00:01:29.169 --> 00:01:34.175
 The house uses 5,750 watt-hours by day and 2,020 watt-hours by night.
 
-00:01:32.790 --> 00:01:36.553
+00:01:34.990 --> 00:01:39.061
 So the total energy is 7,770 watt-hours per day.
 
-00:01:36.553 --> 00:01:39.454
+00:01:39.061 --> 00:01:42.200
 This is the first result to remember.
 
-00:01:40.270 --> 00:01:44.601
+00:01:42.990 --> 00:01:47.295
 An appliance with a motor draws much more power when it starts.
 
-00:01:44.601 --> 00:01:48.107
+00:01:47.295 --> 00:01:50.780
 So we multiply its power by a start-up coefficient.
 
-00:01:48.910 --> 00:01:55.776
+00:01:51.590 --> 00:01:58.170
 It is 1 for a television, 2 for a fan, 3 for a fridge or a submersible pump, and 4 for
 
-00:01:55.776 --> 00:01:57.292
+00:01:58.170 --> 00:01:59.624
 an air conditioner.
 
-00:01:58.110 --> 00:02:04.228
+00:02:00.430 --> 00:02:06.409
 So the pump draws 2,250 watts at start-up, and the fridge 450 watts.
 
-00:02:05.030 --> 00:02:08.734
+00:02:07.190 --> 00:02:10.824
 Now look at which appliances are on at the same time.
 
-00:02:09.550 --> 00:02:16.472
+00:02:11.630 --> 00:02:18.074
 The busiest moment is in the morning, when the pump and the fridge run together.
 
-00:02:16.472 --> 00:02:20.626
+00:02:18.074 --> 00:02:21.940
 The peak is 2,250 plus 450, that is 2,700 watts.
 
-00:02:21.430 --> 00:02:26.012
+00:02:22.750 --> 00:02:27.408
 The iron is not part of the peak, because it is used at another time.
 
-00:02:26.012 --> 00:02:31.124
+00:02:27.408 --> 00:02:32.607
 A common mistake is to add up every appliance: the inverter would be too big.
 
-00:02:31.910 --> 00:02:32.770
+00:02:33.390 --> 00:02:34.232
 Your turn.
 
-00:02:32.770 --> 00:02:35.778
+00:02:34.232 --> 00:02:37.178
 Two 75-watt fans run 8 hours a day.
 
-00:02:35.778 --> 00:02:39.903
+00:02:37.178 --> 00:02:41.218
 Calculate their energy and their start-up power.
 
-00:02:39.903 --> 00:02:42.568
+00:02:41.218 --> 00:02:43.827
 Pause the video to work it out.
 
-00:02:47.350 --> 00:02:51.982
+00:02:48.630 --> 00:02:53.448
 For the energy: 75 times 2, times 8, gives 1,200 watt-hours.
 
-00:02:52.790 --> 00:02:59.350
+00:02:54.230 --> 00:03:00.859
 For the start-up: 75 times 2 fans, times the coefficient 2, gives 300 watts.
 
-00:03:00.150 --> 00:03:01.853
+00:03:01.670 --> 00:03:03.304
 Remember the three results.
 
-00:03:01.853 --> 00:03:04.754
+00:03:03.304 --> 00:03:06.088
 The total energy is used to choose the panels.
 
-00:03:04.754 --> 00:03:08.285
+00:03:06.088 --> 00:03:09.477
 The day and night split is used to choose the batteries.
 
-00:03:08.285 --> 00:03:10.808
+00:03:09.477 --> 00:03:11.898
 The peak is used to choose the inverter.
 
-00:03:11.590 --> 00:03:15.119
+00:03:12.710 --> 00:03:16.077
 In the next lesson, we calculate the number of panels.

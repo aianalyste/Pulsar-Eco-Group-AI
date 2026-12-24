@@ -92,3 +92,4 @@ html[lang=en] .feuille .fr, html:not([lang=en]) .feuille .en { display: none; }
 }
 @media (max-width: 480px) { .actions .bouton { width: 100%; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .card img { transition: none; } }
+@media (max-width: 480px) { .marque { font-size: .92rem; white-space: nowrap; } }

@@ -39,7 +39,7 @@ for nom in noms:
     son = wave.open(base + '.wav', 'wb')
     for i, e in enumerate(etapes):
         with wave.open(base + '.tmp.wav', 'wb') as w:
-            voix.synthesize_wav(e['fr'], w, syn_config=config)
+            voix.synthesize_wav(e['fr'].replace('PULSAR-ECO-GROUP-AI', 'Pulsar éco groupe, a i'), w, syn_config=config)
         with wave.open(base + '.tmp.wav') as w:
             p, donnees = w.getparams(), w.readframes(w.getnframes())
         if i == 0:

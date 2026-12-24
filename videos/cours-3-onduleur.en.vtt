@@ -1,136 +1,136 @@
 WEBVTT
 
-00:00:00.350 --> 00:00:03.020
+00:00:00.350 --> 00:00:02.990
 In this lesson, we choose the inverter.
 
-00:00:03.020 --> 00:00:08.907
+00:00:02.990 --> 00:00:08.810
 It turns the direct current from the panels and batteries into alternating current for
 
-00:00:08.907 --> 00:00:09.592
+00:00:08.810 --> 00:00:09.487
 the house.
 
-00:00:10.390 --> 00:00:15.742
+00:00:10.270 --> 00:00:15.645
 We start from the start-up peak found in the first lesson: 2,700 watts.
 
-00:00:16.550 --> 00:00:18.966
+00:00:16.430 --> 00:00:18.884
 The inverter is at the centre of the system.
 
-00:00:18.966 --> 00:00:22.425
+00:00:18.884 --> 00:00:22.398
 It receives energy from the panels and supplies the appliances.
 
-00:00:23.230 --> 00:00:25.313
+00:00:23.190 --> 00:00:25.231
 It is also connected to the batteries.
 
-00:00:25.313 --> 00:00:29.534
+00:00:25.231 --> 00:00:29.367
 The charge controller, often built into the inverter, manages their charging.
 
-00:00:30.350 --> 00:00:34.136
+00:00:30.150 --> 00:00:33.847
 The inverter must handle the start-up peak.
 
-00:00:34.136 --> 00:00:36.249
+00:00:33.847 --> 00:00:35.911
 Add a 25 percent margin.
 
-00:00:36.249 --> 00:00:38.802
+00:00:35.911 --> 00:00:38.405
 So multiply the peak by 1.25.
 
-00:00:39.590 --> 00:00:44.222
+00:00:39.190 --> 00:00:43.799
 1.25 times 2,700 gives 3,375 watts.
 
-00:00:45.030 --> 00:00:47.335
+00:00:44.590 --> 00:00:46.767
 Round up to the next hundred.
 
-00:00:47.335 --> 00:00:50.672
+00:00:46.767 --> 00:00:49.919
 The inverter must be at least 3,400 watts.
 
-00:00:51.470 --> 00:00:54.182
+00:00:50.710 --> 00:00:53.385
 The charge controller is chosen by current.
 
-00:00:54.182 --> 00:00:59.353
+00:00:53.385 --> 00:00:58.486
 Multiply 1.25 by the number of strings in parallel, and by the panel short-circuit
 
-00:00:59.353 --> 00:01:01.687
+00:00:58.486 --> 00:01:00.787
 current, marked Isc on its datasheet.
 
-00:01:02.470 --> 00:01:06.895
+00:01:01.590 --> 00:01:06.213
 We have a single string and a current of 14.03 amps.
 
-00:01:06.895 --> 00:01:08.937
+00:01:06.213 --> 00:01:08.347
 The result is 17.5 amps.
 
-00:01:09.750 --> 00:01:14.069
+00:01:09.150 --> 00:01:13.202
 Take the next standard rating above, which is 20 amps.
 
-00:01:14.870 --> 00:01:19.290
+00:01:13.990 --> 00:01:18.379
 Before buying an inverter, make four checks with its datasheet.
 
-00:01:19.290 --> 00:01:21.325
+00:01:18.379 --> 00:01:20.399
 All four answers must be yes.
 
-00:01:22.110 --> 00:01:26.610
+00:01:21.190 --> 00:01:25.899
 One: the battery voltage is within the accepted range.
 
-00:01:26.610 --> 00:01:30.109
+00:01:25.899 --> 00:01:29.561
 Here, 48 volts is between 40 and 60 volts.
 
-00:01:30.910 --> 00:01:35.305
+00:01:30.350 --> 00:01:34.432
 Two: the panel voltage stays below the limit.
 
-00:01:35.305 --> 00:01:38.724
+00:01:34.432 --> 00:01:37.606
 247.5 volts is less than 500 volts.
 
-00:01:39.510 --> 00:01:43.358
+00:01:38.390 --> 00:01:41.980
 Three: the panel current stays below the limit.
 
-00:01:43.358 --> 00:01:45.733
+00:01:41.980 --> 00:01:44.195
 14 amps is less than 17 amps.
 
-00:01:46.550 --> 00:01:49.509
+00:01:44.990 --> 00:01:48.035
 Four: the inverter is powerful enough.
 
-00:01:49.509 --> 00:01:52.935
+00:01:48.035 --> 00:01:51.561
 It offers 3,600 watts, and 3,400 are needed.
 
-00:01:53.750 --> 00:01:58.791
+00:01:52.350 --> 00:01:57.411
 If the panel voltage is too high, put fewer panels in series and more strings in
 
-00:01:58.791 --> 00:01:59.358
+00:01:57.411 --> 00:01:57.981
 parallel.
 
-00:02:00.150 --> 00:02:05.232
+00:01:58.790 --> 00:02:04.030
 If the current is too high, reduce the number of strings in parallel, or choose another
 
-00:02:05.232 --> 00:02:05.758
+00:02:04.030 --> 00:02:04.572
 inverter.
 
-00:02:06.550 --> 00:02:10.174
+00:02:05.390 --> 00:02:08.952
 If the power is too low, choose a more powerful inverter.
 
-00:02:10.174 --> 00:02:14.689
+00:02:08.952 --> 00:02:13.389
 Pulsar makes these checks for you and flags the models that do not fit.
 
-00:02:15.470 --> 00:02:16.276
+00:02:14.190 --> 00:02:15.002
 Your turn.
 
-00:02:16.276 --> 00:02:19.741
+00:02:15.002 --> 00:02:18.492
 The start-up peak of a shop is 1,500 watts.
 
-00:02:19.741 --> 00:02:22.562
+00:02:18.492 --> 00:02:21.333
 What is the minimum inverter power?
 
-00:02:22.562 --> 00:02:25.060
+00:02:21.333 --> 00:02:23.850
 Pause the video to work it out.
 
-00:02:29.870 --> 00:02:33.279
+00:02:28.630 --> 00:02:32.002
 1.25 times 1,500 gives 1,875 watts.
 
-00:02:33.279 --> 00:02:37.370
+00:02:32.002 --> 00:02:36.049
 Round up to the next hundred: 1,900 watts.
 
-00:02:38.190 --> 00:02:44.134
+00:02:36.830 --> 00:02:42.681
 Remember: choose the inverter from the start-up peak, with a 25 percent margin, then
 
-00:02:44.134 --> 00:02:45.620
+00:02:42.681 --> 00:02:44.144
 make the four checks.
 
-00:02:46.430 --> 00:02:49.298
+00:02:44.950 --> 00:02:47.911
 In the next lesson, we calculate the batteries.

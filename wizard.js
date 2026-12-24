@@ -1208,7 +1208,8 @@ function validerEtLancerAnalyseIA() {
 function afficherRapport() {
   var r = ETAT.resultatFinal;
   var ia = document.getElementById('ia-results');
-  ia.innerHTML = rendreRapportHTML(sectionsDuPack(), contexteDuPack());
+  var contexte = contexteDuPack(), html = rendreRapportHTML(sectionsDuPack(), contexte);
+  ia.innerHTML = contexte.marque && contexte.marque.nom ? html : nomOfficiel(html);
   habillerRapport(ia);
   var ville = ETAT.ville;
   setTimeout(function () {

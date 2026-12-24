@@ -13,7 +13,7 @@ const CSS = fs.readFileSync(path.join(__dirname, 'style-video.css'), 'utf8');
     const page = await nav.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1.5 });
     const total = lecon.scenes.reduce((s, x) => s + x.dits.length, 0), etapes = [];
     for (const [i, sc] of lecon.scenes.entries()) {
-      await page.setContent(`<!doctype html><meta charset="utf-8"><style>${CSS}</style><body class="${sc.plein ? 'couverture' : ''}"><header><img src="${LOGO}">${lecon.nom}<span>Pulsar Eco Group</span></header><main>${sc.html}</main><div id="barre"></div>`);
+      await page.setContent(`<!doctype html><meta charset="utf-8"><style>${CSS}</style><body class="${sc.plein ? 'couverture' : ''}"><header><img src="${LOGO}">${lecon.nom}<span>PULSAR-ECO-GROUP-AI</span></header><main>${sc.html}</main><div id="barre"></div>`);
       const trop = await page.evaluate(() => { const m = document.querySelector('main'); return m.scrollHeight > m.clientHeight || m.scrollWidth > m.clientWidth; });
       if (trop) console.log('DÉBORDE', nom, i);
       for (const [n, [fr, en]] of sc.dits.entries()) {

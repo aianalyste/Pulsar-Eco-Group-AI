@@ -97,6 +97,9 @@ function sectionsDetail(r) {
   ];
 }
 
+// Nom officiel de la plateforme : rapport.js est figé avec le moteur, le nom est donc corrigé à l'affichage
+function nomOfficiel(t) { return String(t).replace(/PULSAR ECO GROUP/g, 'PULSAR-ECO-GROUP-AI'); }
+
 // ---------------------------------------------------------------- Contenu du rapport selon le pack
 function optionsRapport() { return ETAT.optionsRapport || (ETAT.optionsRapport = {}); }
 var PARTIES_RAPPORT = [
@@ -113,7 +116,8 @@ function sectionsDuPack() {
     if (partieMasquee('cables') && /^IV\./.test(s.titre)) return false;
     return !(partieMasquee('production') && /Énergie produite vs besoin$/.test(s.titre));
   });
-  var message = l.pop();
+  var message = Object.assign({}, l.pop());
+  if (!(ETAT.contexteRapport.marque || {}).nom) message.texte = nomOfficiel(message.texte);
   if (!partieMasquee('detail')) l = l.concat(sectionsDetail(ETAT.resultatFinal));
   l.push(o.conclusion ? { titre: message.titre, type: 'texte', texte: o.conclusion } : message);
   return l;
@@ -209,7 +213,7 @@ function enregistrerProfilPro() {
 
 // ---------------------------------------------------------------- Vidéos
 var VIDEOS = [
-  { id: 'plateforme', titre: 'Utiliser Pulsar pas à pas', resume: 'Créer un compte, choisir un pack, faire un projet et télécharger le rapport.' },
+  { id: 'plateforme', titre: 'Utiliser PULSAR-ECO-GROUP-AI pas à pas', resume: 'Créer un compte, choisir un pack, faire un projet et télécharger le rapport.' },
   { id: 'cours-1-energie', titre: 'Cours 1 : puissances et énergie', resume: 'Le bilan des appareils, le jour, la nuit et la pointe de démarrage.' },
   { id: 'cours-2-panneaux', titre: 'Cours 2 : nombre de panneaux', resume: 'La puissance crête, la tension du système et le montage des panneaux.' },
   { id: 'cours-3-onduleur', titre: 'Cours 3 : onduleur', resume: 'La puissance, le régulateur et les quatre contrôles de compatibilité.' },
@@ -234,7 +238,7 @@ function arreterVideos() { document.querySelectorAll('#videos-contenu video').fo
 function proposerVideo() {
   var z = document.getElementById('video-conseil'), cle = 'pulsar_video_vue_' + (utilisateurActuel() || {}).id, vue = false;
   try { vue = localStorage.getItem(cle) === '1'; } catch (e) { /* */ }
-  z.innerHTML = vue ? '' : '<div class="conseil-video"><span>🎬 ' + '</span><p>' + (estEtudiant() ? 'Une vidéo explique chaque partie des calculs.' : 'Première visite ? Une vidéo montre comment utiliser Pulsar, étape par étape.') + '</p>' +
+  z.innerHTML = vue ? '' : '<div class="conseil-video"><span>🎬 ' + '</span><p>' + (estEtudiant() ? 'Une vidéo explique chaque partie des calculs.' : 'Première visite ? Une vidéo montre comment utiliser PULSAR-ECO-GROUP-AI, étape par étape.') + '</p>' +
     '<button type="button" id="conseil-voir">Voir les vidéos</button><button type="button" id="conseil-fermer" class="lien-discret">Ne plus afficher</button></div>';
   if (vue) return;
   document.getElementById('conseil-voir').onclick = function () { allerSection('videos'); };

@@ -23,7 +23,7 @@ const FRIGO = Array.from({ length: 12 }, (_, i) => [2 * i, 2 * i + 1]);
 module.exports = {
   'cours-1-energie': { nom: 'Cours 1 · Puissances et énergie', scenes: [
     titre(1, 'Puissances et énergie', [
-      ['Bienvenue dans les cours de Pulsar. Dans cette vidéo, nous calculons l\'énergie dont une maison a besoin chaque jour.', 'Welcome to the Pulsar lessons. In this video, we calculate the energy a house needs every day.'],
+      ['Bienvenue dans les cours de PULSAR-ECO-GROUP-AI. Dans cette vidéo, nous calculons l\'énergie dont une maison a besoin chaque jour.', 'Welcome to the PULSAR-ECO-GROUP-AI lessons. In this video, we calculate the energy a house needs every day.'],
       ['Vous saurez trouver trois résultats : l\'énergie totale, sa part de jour et de nuit, et la pointe de démarrage.', 'You will learn to find three results: the total energy, its day and night shares, and the start-up peak.']]),
     { html: `<h2>Puissance ou énergie ?</h2>${cartes([[0, 'Puissance', 'W', 'Ce que l\'appareil demande à un instant donné'], [1, 'Énergie', 'Wh', 'Puissance × durée d\'utilisation']])}<p class="grand" data-s="2">Télé : 100 W × 5 h = <mark>500 Wh</mark></p>`, dits: [
       ['La puissance se mesure en watts. C\'est ce que l\'appareil demande à un instant donné.', 'Power is measured in watts. It is what the appliance draws at a given moment.'],

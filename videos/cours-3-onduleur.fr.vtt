@@ -1,136 +1,136 @@
 WEBVTT
 
-00:00:00.350 --> 00:00:02.942
+00:00:00.350 --> 00:00:02.913
 Dans cette leçon, nous choisissons l'onduleur.
 
-00:00:02.942 --> 00:00:07.619
+00:00:02.913 --> 00:00:07.537
 C'est l'appareil qui transforme le courant continu des panneaux et des batteries en
 
-00:00:07.619 --> 00:00:09.592
+00:00:07.537 --> 00:00:09.487
 courant alternatif, pour la maison.
 
-00:00:10.390 --> 00:00:15.742
+00:00:10.270 --> 00:00:15.645
 Nous partons de la pointe de démarrage trouvée dans la première leçon : 2700 watts.
 
-00:00:16.550 --> 00:00:18.956
+00:00:16.430 --> 00:00:18.874
 L'onduleur est au centre de l'installation.
 
-00:00:18.956 --> 00:00:22.425
+00:00:18.874 --> 00:00:22.398
 Il reçoit l'énergie des panneaux et il alimente les appareils.
 
-00:00:23.230 --> 00:00:25.156
+00:00:23.190 --> 00:00:25.077
 Il est aussi relié aux batteries.
 
-00:00:25.156 --> 00:00:29.534
+00:00:25.077 --> 00:00:29.367
 Le régulateur, qui est souvent placé dans l'onduleur, contrôle leur charge.
 
-00:00:30.350 --> 00:00:33.745
+00:00:30.150 --> 00:00:33.465
 L'onduleur doit supporter la pointe de démarrage.
 
-00:00:33.745 --> 00:00:36.239
+00:00:33.465 --> 00:00:35.901
 On ajoute une marge de 25 pour cent.
 
-00:00:36.239 --> 00:00:38.802
+00:00:35.901 --> 00:00:38.405
 On multiplie donc la pointe par 1,25.
 
-00:00:39.590 --> 00:00:44.222
+00:00:39.190 --> 00:00:43.799
 1,25 fois 2700 donne 3375 watts.
 
-00:00:45.030 --> 00:00:47.673
+00:00:44.590 --> 00:00:47.086
 On arrondit à la centaine supérieure.
 
-00:00:47.673 --> 00:00:50.672
+00:00:47.086 --> 00:00:49.919
 Il faut un onduleur d'au moins 3400 watts.
 
-00:00:51.470 --> 00:00:53.932
+00:00:50.710 --> 00:00:53.138
 Le régulateur se choisit sur le courant.
 
-00:00:53.932 --> 00:00:58.609
+00:00:53.138 --> 00:00:57.752
 On multiplie 1,25 par le nombre de séries en parallèle, et par le courant de
 
-00:00:58.609 --> 00:01:01.687
+00:00:57.752 --> 00:01:00.787
 court-circuit du panneau, noté I s c sur sa fiche.
 
-00:01:02.470 --> 00:01:07.123
+00:01:01.590 --> 00:01:06.452
 Nous avons une seule série, et un courant de 14,03 ampères.
 
-00:01:07.123 --> 00:01:08.937
+00:01:06.452 --> 00:01:08.347
 On trouve 17,5 ampères.
 
-00:01:09.750 --> 00:01:14.069
+00:01:09.150 --> 00:01:13.202
 On prend le calibre normalisé juste au-dessus, soit 20 ampères.
 
-00:01:14.870 --> 00:01:19.248
+00:01:13.990 --> 00:01:18.337
 Avant d'acheter un onduleur, on fait quatre contrôles avec sa fiche technique.
 
-00:01:19.248 --> 00:01:21.325
+00:01:18.337 --> 00:01:20.399
 Les quatre réponses doivent être oui.
 
-00:01:22.110 --> 00:01:26.371
+00:01:21.190 --> 00:01:25.649
 Un : la tension des batteries est dans la plage acceptée.
 
-00:01:26.371 --> 00:01:30.109
+00:01:25.649 --> 00:01:29.561
 Ici, 48 volts se trouve bien entre 40 et 60 volts.
 
-00:01:30.910 --> 00:01:35.279
+00:01:30.350 --> 00:01:34.407
 Deux : la tension des panneaux reste sous la limite.
 
-00:01:35.279 --> 00:01:38.724
+00:01:34.407 --> 00:01:37.606
 247,5 volts est plus petit que 500 volts.
 
-00:01:39.510 --> 00:01:43.019
+00:01:38.390 --> 00:01:41.663
 Trois : le courant des panneaux reste sous la limite.
 
-00:01:43.019 --> 00:01:45.733
+00:01:41.663 --> 00:01:44.195
 14 ampères est plus petit que 17 ampères.
 
-00:01:46.550 --> 00:01:49.858
+00:01:44.990 --> 00:01:48.394
 Quatre : la puissance de l'onduleur suffit.
 
-00:01:49.858 --> 00:01:52.935
+00:01:48.394 --> 00:01:51.561
 Il offre 3600 watts, et il en faut 3400.
 
-00:01:53.750 --> 00:01:58.319
+00:01:52.350 --> 00:01:56.938
 Si la tension des panneaux est trop haute, mettez moins de panneaux en série, et plus de
 
-00:01:58.319 --> 00:01:59.358
+00:01:56.938 --> 00:01:57.981
 séries en parallèle.
 
-00:02:00.150 --> 00:02:04.908
+00:01:58.790 --> 00:02:03.696
 Si le courant est trop fort, réduisez le nombre de séries en parallèle, ou prenez un
 
-00:02:04.908 --> 00:02:05.758
+00:02:03.696 --> 00:02:04.572
 autre onduleur.
 
-00:02:06.550 --> 00:02:10.155
+00:02:05.390 --> 00:02:08.933
 Si la puissance est trop petite, prenez un onduleur plus puissant.
 
-00:02:10.155 --> 00:02:14.689
+00:02:08.933 --> 00:02:13.389
 Pulsar fait ces contrôles pour vous, et signale les modèles qui ne conviennent pas.
 
-00:02:15.470 --> 00:02:16.435
+00:02:14.190 --> 00:02:15.162
 À vous de jouer.
 
-00:02:16.435 --> 00:02:19.813
+00:02:15.162 --> 00:02:18.564
 La pointe de démarrage d'une boutique est de 1500 watts.
 
-00:02:19.813 --> 00:02:22.708
+00:02:18.564 --> 00:02:21.480
 Quelle est la puissance minimale de l'onduleur ?
 
-00:02:22.708 --> 00:02:25.060
+00:02:21.480 --> 00:02:23.850
 Mettez la vidéo en pause pour chercher.
 
-00:02:29.870 --> 00:02:32.797
+00:02:28.630 --> 00:02:31.525
 1,25 fois 1500 donne 1875 watts.
 
-00:02:32.797 --> 00:02:37.370
+00:02:31.525 --> 00:02:36.049
 On arrondit à la centaine supérieure : 1900 watts.
 
-00:02:38.190 --> 00:02:43.533
+00:02:36.830 --> 00:02:42.089
 Retenez : on choisit l'onduleur sur la pointe de démarrage, avec 25 pour cent de marge,
 
-00:02:43.533 --> 00:02:45.620
+00:02:42.089 --> 00:02:44.144
 puis on fait les quatre contrôles.
 
-00:02:46.430 --> 00:02:49.298
+00:02:44.950 --> 00:02:47.911
 Dans la leçon suivante, nous calculons les batteries.

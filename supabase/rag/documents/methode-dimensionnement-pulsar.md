@@ -1,6 +1,6 @@
 ---
 titre: Méthode de dimensionnement de la plateforme Pulsar (moteur de calcul)
-source: moteur.js et coeff-demarrage.js — plateforme Pulsar Eco Group
+source: moteur.js et coeff-demarrage.js — plateforme PULSAR-ECO-GROUP-AI
 categorie: methode
 ---
 

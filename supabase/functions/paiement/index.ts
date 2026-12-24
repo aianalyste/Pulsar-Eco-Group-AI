@@ -64,7 +64,7 @@ async function creer(req: Request, u: any, cle: string, corps: any): Promise<Res
   }
 
   const paiement: any = sansErreur(await admin.from('paiements').insert({ uid: u.user.id, plan_id: plan.id, montant: plan.prix, duree: plan.duree, mode: modeCle(cle) }).select('id').single());
-  const t = await creerTransaction(cle, { montant: plan.prix, description: 'Pulsar Eco Group — ' + (plan.pack === 'etudiant' ? 'Étudiant' : 'Professionnel') + ' — ' + plan.libelle, retour, email: u.user.email, paiementId: paiement.id });
+  const t = await creerTransaction(cle, { montant: plan.prix, description: 'PULSAR-ECO-GROUP-AI — ' + (plan.pack === 'etudiant' ? 'Étudiant' : 'Professionnel') + ' — ' + plan.libelle, retour, email: u.user.email, paiementId: paiement.id });
   // Le numéro FedaPay est enregistré AVANT d'envoyer le client payer
   sansErreur(await admin.from('paiements').update({ fedapay_id: t.id }).eq('id', paiement.id));
   return reponseJson(req, { url: t.url });

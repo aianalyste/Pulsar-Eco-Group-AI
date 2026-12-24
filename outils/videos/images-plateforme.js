@@ -65,8 +65,8 @@ const PRIX_EXEMPLE = [100000, 600000, 700000, 15000, 1000, 5000, 800, 15000, 400
     };
 
     // ---- Début
-    const couv = await composer(`<main><div class="couv"><p class="num">Prise en main</p><h1>Utiliser Pulsar pas à pas</h1><p class="sous">Du compte au rapport PDF et au devis</p></div></main>`, 'couverture');
-    dire(couv, 'Bienvenue sur Pulsar. Ce site calcule une installation solaire complète, à partir des appareils de votre client.', 'Welcome to Pulsar. This site calculates a complete solar system from your client\'s appliances.');
+    const couv = await composer(`<main><div class="couv"><p class="num">Prise en main</p><h1>Utiliser<br><span style="white-space:nowrap">PULSAR-ECO-GROUP-AI</span><br>pas à pas</h1><p class="sous">Du compte au rapport PDF et au devis</p></div></main>`, 'couverture');
+    dire(couv, 'Bienvenue sur PULSAR-ECO-GROUP-AI. Ce site calcule une installation solaire complète, à partir des appareils de votre client.', 'Welcome to PULSAR-ECO-GROUP-AI. This site calculates a complete solar system from your client\'s appliances.');
     dire(couv, 'Cette vidéo montre chaque étape, tranquillement. Vous pouvez la mettre en pause et la revoir quand vous voulez.', 'This video shows every step, slowly. You can pause it and watch it again whenever you like.');
 
     await p.goto(url + '/index.html'); await p.evaluate(async () => { document.querySelectorAll('img').forEach((i) => { i.loading = 'eager'; }); await document.fonts.ready; });
@@ -125,7 +125,7 @@ const PRIX_EXEMPLE = [100000, 600000, 700000, 15000, 1000, 5000, 800, 15000, 400
     await p.evaluate(() => quitterVersTableauDeBord('projets')); await p.waitForSelector('#liste-projets', { state: 'visible' }); await p.waitForTimeout(600);
     await montrer(12, 'Retrouvez vos projets', '#tdb-projets', 'Votre travail est enregistré tout seul. Dans Mes projets, vous pouvez rouvrir un projet et le modifier, même depuis un autre téléphone.', 'Your work is saved automatically. In My projects, you can reopen a project and change it, even from another phone.');
     await montrer(12, 'Besoin d\'aide ?', '#menu-assistant', 'Une question ? L\'assistant répond dans le menu, en bas. Vous pouvez aussi nous écrire sur WhatsApp, au numéro affiché en bas de chaque page.', 'Any question? The assistant answers from the menu, at the bottom. You can also write to us on WhatsApp, at the number shown at the bottom of every page.');
-    dire(await composer(`<main><div class="couv"><p class="num">À vous maintenant</p><h1>Créez votre premier projet</h1><p class="sous">Compte · Ville et appareils · Panneaux · Onduleur · Batteries · Rapport et devis</p></div></main>`, 'couverture'), 'Vous connaissez maintenant toutes les étapes. Créez votre premier projet, et revenez voir cette vidéo si besoin. À bientôt sur Pulsar.', 'You now know every step. Create your first project, and come back to this video if you need to. See you soon on Pulsar.');
+    dire(await composer(`<main><div class="couv"><p class="num">À vous maintenant</p><h1>Créez votre premier projet</h1><p class="sous">Compte · Ville et appareils · Panneaux · Onduleur · Batteries · Rapport et devis</p></div></main>`, 'couverture'), 'Vous connaissez maintenant toutes les étapes. Créez votre premier projet, et revenez voir cette vidéo si besoin. À bientôt sur PULSAR-ECO-GROUP-AI.', 'You now know every step. Create your first project, and come back to this video if you need to. See you soon on PULSAR-ECO-GROUP-AI.');
   });
   fs.writeFileSync(path.join(travail, 'plateforme.json'), JSON.stringify(etapes));
   console.log(etapes.length, 'étapes');

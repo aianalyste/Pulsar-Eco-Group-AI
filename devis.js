@@ -132,7 +132,7 @@ function telechargerDevis() {
 function genererDevisPDF(d, c, r) {
   return nouveauPdf().then(function (doc) {
     var o = c.options || {}, C = couleursPdf(o.couleur), t = totauxDevis(d), auj = new Date(), numero = 'DEV-' + String(c.reference || Date.now()).replace(/^PEG-/, '');
-    var limite = new Date(auj.getTime() + (d.validite || 0) * 864e5), nom = c.nom || 'PULSAR ECO GROUP';
+    var limite = new Date(auj.getTime() + (d.validite || 0) * 864e5), nom = c.nom || 'PULSAR-ECO-GROUP-AI';
     bandeauPdf(doc, { nom: nom, logo: c.logo, titre: 'Devis : installation solaire', numero: numero, date: auj.toLocaleDateString('fr-FR'), couleur: C.fonce });
     var y = 48;
     var bloc = function (x, titre, lignes) {
