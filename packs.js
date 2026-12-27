@@ -223,16 +223,67 @@ var VIDEOS = [
 // Décision du boss (24/12/2026) : la vidéo de la plateforme pour les professionnels, les cours pour les étudiants
 function videosDuPack() { return estEtudiant() ? VIDEOS.slice(1) : VIDEOS.slice(0, 1); }
 function sousTitreVideos() { return estEtudiant() ? 'Un cours pour chaque partie des calculs' : 'Apprendre à utiliser PULSAR-ECO-GROUP-AI'; }
+
+// Un seul cours à l'écran. Le cours ouvert et les cours suivis sont retenus dans ce navigateur.
+function cleCours() { return 'pulsar_cours_' + (utilisateurActuel() || {}).id; }
+function lireSuiviCours() {
+  var s = null;
+  try { s = JSON.parse(localStorage.getItem(cleCours())); } catch (e) { /* */ }
+  return { ouvert: (s && s.ouvert) || '', suivis: (s && Array.isArray(s.suivis)) ? s.suivis : [] };
+}
+function garderSuiviCours(s) { try { localStorage.setItem(cleCours(), JSON.stringify(s)); } catch (e) { /* */ } }
+
 function afficherVideos() {
-  var en = typeof langueActuelle === 'function' && langueActuelle() === 'en';
-  document.getElementById('videos-contenu').innerHTML = videosDuPack().map(function (v) {
-    return '<article class="video-carte" id="video-' + v.id + '"><video controls preload="none" playsinline poster="videos/' + v.id + '.jpg" src="videos/' + v.id + '.mp4">' +
-      '<track kind="subtitles" srclang="fr" label="Français" src="videos/' + v.id + '.fr.vtt"><track kind="subtitles" srclang="en" label="English" src="videos/' + v.id + '.en.vtt"' + (en ? ' default' : '') + '></video>' +
-      '<h3>' + v.titre + '</h3><p>' + v.resume + '</p></article>';
-  }).join('');
-  document.querySelectorAll('#videos-contenu video').forEach(function (v) {
-    v.addEventListener('play', function () { document.querySelectorAll('#videos-contenu video').forEach(function (a) { if (a !== v) a.pause(); }); });
+  var liste = videosDuPack(), ouvert = lireSuiviCours().ouvert;
+  afficherVideo(Math.max(0, liste.findIndex(function (v) { return v.id === ouvert; })), false);
+}
+
+function afficherVideo(i, lire) {
+  var liste = videosDuPack(), v = liste[i], serie = liste.length > 1, suivi = lireSuiviCours();
+  var en = typeof langueActuelle === 'function' && langueActuelle() === 'en', zone = document.getElementById('videos-contenu');
+  var bouton = function (sens, texte) {
+    var cible = liste[i + sens];
+    return '<button type="button" class="cours-' + (sens < 0 ? 'precedent' : 'suivant') + '"' + (cible ? '' : ' disabled') + '><strong>' + texte + '</strong>' + (cible ? '<span>' + cible.titre + '</span>' : '') + '</button>';
+  };
+  arreterVideos();
+  zone.classList.toggle('en-serie', serie);
+  zone.innerHTML = '<article class="video-carte" id="video-' + v.id + '">' +
+    (serie ? '<p class="cours-position">Cours ' + (i + 1) + ' sur ' + liste.length + '</p>' : '') +
+    '<video controls preload="none" playsinline poster="videos/' + v.id + '.jpg" src="videos/' + v.id + '.mp4">' +
+    '<track kind="subtitles" srclang="fr" label="Français" src="videos/' + v.id + '.fr.vtt"><track kind="subtitles" srclang="en" label="English" src="videos/' + v.id + '.en.vtt"' + (en ? ' default' : '') + '></video>' +
+    '<h3 tabindex="-1">' + v.titre + '</h3><p>' + v.resume + '</p>' +
+    (serie ? '<div class="cours-nav">' + bouton(-1, '← Précédent') + bouton(1, 'Suivant →') + '</div>' : '') + '</article>' +
+    (serie ? '<nav class="cours-liste" aria-label="Liste des cours"><ol>' + liste.map(function (c, n) {
+      var vu = suivi.suivis.indexOf(c.id) > -1;
+      return '<li><button type="button" data-cours="' + n + '"' + (n === i ? ' aria-current="true"' : '') + ' class="' + (vu ? 'suivi' : '') + '"><span class="cours-num" aria-hidden="true">' + (vu ? '✓' : n + 1) + '</span><span>' + c.titre + '</span>' + (vu ? '<small>Suivi</small>' : '') + '</button></li>';
+    }).join('') + '</ol></nav>' : '');
+  if (!serie) return;
+
+  suivi.ouvert = v.id; garderSuiviCours(suivi);
+  var video = zone.querySelector('video'), aller = function (n) { return function () { afficherVideo(n, true); }; };
+  if (i > 0) zone.querySelector('.cours-precedent').onclick = aller(i - 1);
+  if (i < liste.length - 1) zone.querySelector('.cours-suivant').onclick = aller(i + 1);
+  zone.querySelectorAll('[data-cours]').forEach(function (b) { b.onclick = aller(Number(b.getAttribute('data-cours'))); });
+  video.addEventListener('ended', function () {
+    if (suivi.suivis.indexOf(v.id) < 0) suivi.suivis.push(v.id);
+    garderSuiviCours(suivi);
+    if (document.fullscreenElement) document.exitFullscreen().catch(function () { /* */ });   // sinon le bouton « Suivant » reste caché
+    afficherFinCours(zone, i);
   });
+  if (!lire) return;
+  zone.querySelector('h3').focus({ preventScroll: true });
+  zone.querySelector('.video-carte').scrollIntoView({ block: 'nearest' });
+  var p = video.play(); if (p && p.catch) p.catch(function () { /* le client appuie lui-même sur lecture */ });
+}
+
+// Cours terminé : coché dans la liste, bouton « Suivant » mis en avant
+function afficherFinCours(zone, i) {
+  var b = zone.querySelector('[data-cours="' + i + '"]');
+  if (!b.classList.contains('suivi')) {
+    b.classList.add('suivi'); b.querySelector('.cours-num').textContent = '✓';
+    b.insertAdjacentHTML('beforeend', '<small>Suivi</small>');
+  }
+  zone.querySelector('.cours-suivant').classList.add('pret');
 }
 function arreterVideos() { document.querySelectorAll('#videos-contenu video').forEach(function (v) { v.pause(); }); }
 

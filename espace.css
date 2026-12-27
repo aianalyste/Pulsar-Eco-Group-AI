@@ -295,11 +295,32 @@ body.app-connecte > .pied small { margin-top: 10px; padding-top: 10px; }
 /* ================================================================
    PACKS : vidéos, options du rapport, devis
    ================================================================ */
-.videos-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 22px; }
+.videos-grille { display: grid; gap: 22px; align-items: start; max-width: 860px; }
+.videos-grille.en-serie { grid-template-columns: minmax(0, 1fr) 290px; max-width: 1180px; }
 .video-carte { background: #fff; border: 1px solid #dfe6ee; border-radius: 14px; overflow: hidden; box-shadow: var(--carte-ombre); }
 .video-carte video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #0d2244; }
 .video-carte h3 { margin: 14px 18px 4px; color: var(--peg-bleu-fonce); font-size: 1.05rem; text-align: left; }
 .video-carte p { margin: 0 18px 18px; color: var(--peg-gris); font-size: .92rem; }
+.video-carte h3:focus { outline: none; }
+.video-carte .cours-position { margin: 0; padding: 12px 18px; color: var(--peg-bleu-fonce); font-weight: 700; }
+.cours-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 16px 18px 18px; border-top: 1px solid #e6ecf3; }
+.cours-nav button { display: flex; flex-direction: column; justify-content: center; gap: 2px; width: auto; min-height: 58px; margin: 0; padding: 10px 16px; border: 1px solid #c3cfdd; border-radius: 10px; background: #fff; color: var(--peg-bleu-fonce); font: inherit; text-align: left; cursor: pointer; box-shadow: none; }
+.cours-nav .cours-suivant { background: var(--peg-bleu-fonce); border-color: var(--peg-bleu-fonce); color: #fff; text-align: right; }
+.cours-nav button span, .cours-nav button strong { color: inherit; }
+.cours-nav button span { font-size: .84rem; font-weight: 400; opacity: .85; }
+.cours-nav button:not(:disabled):hover { box-shadow: 0 0 0 3px rgba(13, 34, 68, .14); }
+.cours-nav .cours-suivant.pret:not(:disabled) { background: var(--peg-vert); border-color: var(--peg-vert); box-shadow: 0 0 0 4px rgba(46, 125, 50, .22); }
+.cours-nav button:disabled { background: #f2f5f9; border-color: #e1e7ee; color: #75859a; cursor: default; }
+.cours-liste { background: #fff; border: 1px solid #dfe6ee; border-radius: 14px; padding: 8px; box-shadow: var(--carte-ombre); }
+.cours-liste ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.cours-liste button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; margin: 0; padding: 8px 10px; border: 0; border-radius: 10px; background: none; color: var(--peg-bleu-fonce); font: inherit; font-size: .92rem; text-align: left; cursor: pointer; box-shadow: none; }
+.cours-liste button:hover { background: #f2f5f9; }
+.cours-liste button[aria-current] { background: #e8eef7; font-weight: 700; }
+.cours-liste .cours-num { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #dfe6ee; font-size: .85rem; font-weight: 700; }
+.cours-liste button[aria-current] .cours-num { background: var(--peg-bleu-fonce); color: #fff; }
+.cours-liste button.suivi .cours-num { background: var(--peg-vert); color: #fff; }
+.cours-liste small { margin-left: auto; color: var(--peg-vert-fonce); font-weight: 600; }
+@media (max-width: 1100px) { .videos-grille.en-serie { grid-template-columns: minmax(0, 1fr); max-width: 860px; } }
 .conseil-video { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 14px; padding: 14px 18px; border-radius: 12px; background: #fff7e0; border: 1px solid #f5d98a; }
 .conseil-video p { flex: 1 1 240px; margin: 0; color: #4a3a07; font-weight: 600; }
 .conseil-video button { width: auto; margin: 0; min-height: 44px; }
