@@ -55,8 +55,19 @@ async function parcours(langue) {
     if (langue === 'fr') assert.ok(await page.evaluate(async () => { const v = document.querySelector('#videos-contenu video'); v.muted = true; await v.play(); v.pause(); return v.videoWidth === 1920 && v.duration > 100; }), 'la vidéo se lit');
     await controler('2-videos');
     await page.evaluate(() => { window._acces = ACCES; ACCES = { ...(ACCES || {}), pack: 'etudiant' }; allerSection('accueil'); allerSection('videos'); });
-    assert.deepEqual((await videos()).map((v) => v.slice(0, 13)), [1, 2, 3, 4, 5].map((n) => 'video-cours-' + n), 'étudiant : les cinq cours seulement');
+    assert.deepEqual(await videos(), ['video-cours-1-energie'], 'étudiant : un seul cours à la fois');
+    assert.equal(await page.locator('.cours-precedent').isDisabled(), true, 'rien avant le premier cours');
+    assert.deepEqual(await page.$$eval('.cours-liste button', (l) => l.length), 5, 'les cinq cours, sans la vidéo de la plateforme');
+    await page.evaluate(() => document.querySelector('#videos-contenu video').dispatchEvent(new Event('ended')));
+    assert.equal(await page.locator('.cours-suivant.pret').count(), 1, 'cours fini : « Suivant » mis en avant');
     await controler('2-videos-etudiant');
+    for (const n of [2, 3, 4, 5]) { await page.click('.cours-suivant'); assert.match((await videos()).join(), new RegExp('^video-cours-' + n + '-')); }
+    assert.equal(await page.locator('.cours-suivant').isDisabled(), true, 'rien après le dernier cours');
+    await page.click('.cours-precedent'); assert.match((await videos()).join(), /^video-cours-4-/);
+    await page.evaluate(() => { allerSection('accueil'); allerSection('videos'); });
+    assert.match((await videos()).join(), /^video-cours-4-/, 'le cours ouvert est retrouvé');
+    assert.equal(await page.locator('.cours-liste .suivi').count(), 1, 'le cours suivi reste coché');
+    await controler('2-videos-etudiant-4');
     await page.evaluate(() => { ACCES = window._acces; });
     await page.click('.tdb-onglet[data-section="accueil"]');
     await page.fill('#nouveau-projet-nom', 'Maison Kossi');
